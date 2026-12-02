@@ -39,6 +39,11 @@ service cloud.firestore {
     match /billing/{id} {
       allow read, write: if isAdmin();
     }
+    match /stats/{id} {
+      allow read: if isAdmin();
+      allow create: if id.matches('(day|match)_[A-Za-z0-9-]+') && request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == 1;
+      allow update: if request.resource.data.keys().hasOnly(['n']) && request.resource.data.n == resource.data.n + 1;
+    }
     match /config/app {
       allow read: if true;
       allow write: if isAdmin();
