@@ -1,0 +1,50 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signed() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email.lower(); }
+    function isAdmin() { return signed() && email() == 'support.parabenterprises@gmail.com'; }
+    function isOrg() { return signed() && exists(/databases/$(db)/documents/organizers/$(email())); }
+    function isScorer() { return signed() && exists(/databases/$(db)/documents/scorers/$(email())); }
+
+    match /matches/{id} {
+      allow read: if true;
+      allow create: if isAdmin() || ((isOrg() || isScorer()) && request.resource.data.org == email());
+      allow update: if isAdmin()
+        || (isOrg() && resource.data.org == email() && request.resource.data.org == email())
+        || (signed() && resource.data.scorer == email() && request.resource.data.scorer == email() && request.resource.data.org == resource.data.org);
+      allow delete: if isAdmin() || (isOrg() && resource.data.org == email() && resource.data.status == 'scheduled');
+    }
+    match /tournaments/{id} {
+      allow read: if true;
+      allow create: if isAdmin() || (isOrg() && request.resource.data.org == email());
+      allow update, delete: if isAdmin() || (isOrg() && resource.data.org == email());
+    }
+    match /organizers/{e} {
+      allow read: if isAdmin() || (signed() && email() == e);
+      allow write: if isAdmin();
+    }
+    match /scorers/{e} {
+      allow read: if isAdmin() || (signed() && email() == e);
+      allow write: if isAdmin();
+    }
+    match /ads/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /sponsors/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /billing/{id} {
+      allow read, write: if isAdmin();
+    }
+    match /config/app {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /config/adminOnly {
+      allow read, write: if isAdmin();
+    }
+  }
+}
