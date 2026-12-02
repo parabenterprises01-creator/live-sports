@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Digambar Parab Live Sports</title>
+<link href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0B1F4B;--card:#142E66;--line:#1F3D7A;--btn:#23468C;--muted:#C3CEE6;--gold:#F2A541;--ink:#0B1F4B;--soft:#4A5878;--red:#C8412F;--white:#F4F7F5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--white);font-family:'Mukta',system-ui,sans-serif;font-size:16px}
+.wrap{max-width:460px;margin:0 auto;padding:12px 14px 40px;display:flex;flex-direction:column;gap:12px}
+.brand{background:#fff;border-radius:12px;height:46px;display:flex;align-items:center;justify-content:center;gap:10px}
+.brand img{height:36px}.brand span{color:#0B2A6B;font-weight:700;font-size:14px}
+.title small{display:block;color:var(--gold);font-weight:700;font-size:13px;letter-spacing:.04em}
+.title b{font-size:22px;font-weight:800}
+.tabs{display:flex;gap:8px}
+.tabs button{flex:1;height:44px;border-radius:22px;border:0;background:var(--card);color:var(--white);font:inherit;font-weight:700;cursor:pointer}
+.tabs button.on{background:var(--gold);color:#1A1A1A}
+.card{background:var(--card);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.white{background:#fff;color:var(--ink);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.white .m{color:var(--soft)}
+label{font-size:14px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+input,select{height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font:inherit;padding:0 10px;width:100%}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:34px;height:34px;border-radius:9px;border:3px solid transparent;cursor:pointer}
+.sw button.on{border-color:#fff;outline:2px solid var(--gold)}
+.big{height:52px;border-radius:14px;border:0;background:var(--gold);color:#1A1A1A;font:inherit;font-size:18px;font-weight:800;cursor:pointer;width:100%}
+.ghost{height:46px;border-radius:14px;border:2px solid #4A68A8;background:transparent;color:var(--white);font:inherit;font-weight:700;cursor:pointer;width:100%}
+.pad{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.pad button{height:60px;border-radius:14px;border:0;font:inherit;font-weight:800;cursor:pointer}
+.pad button:active{transform:scale(.96)}
+.n{background:var(--white);color:var(--ink);font-size:26px!important}
+.b4{background:var(--gold);color:#1A1A1A;font-size:26px!important}
+.x{background:var(--btn);color:var(--white);font-size:16px!important}
+.x.sel{outline:3px solid var(--gold)}
+.w{background:var(--red);color:#fff;font-size:20px!important;grid-column:span 2}
+.u{grid-column:span 4;height:48px!important;background:transparent;border:2px solid #4A68A8!important;color:var(--white);font-size:16px!important}
+.badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;font-size:13px;font-weight:800;flex-shrink:0}
+.tn{display:flex;align-items:center;gap:8px}
+.balls{display:flex;gap:6px;flex-wrap:wrap}
+.ball{min-width:34px;height:34px;padding:0 6px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:#E6EBF5;color:var(--ink)}
+.ball.k4{background:var(--gold);color:#1A1A1A}.ball.kw{background:var(--red);color:#fff}.ball.kx{background:#3A5A9C;color:#fff}
+.bat{display:flex;justify-content:space-between;padding:8px 12px;border-radius:12px;background:#102857}
+.bat.on{background:#2B4E96}
+.hint{font-size:14px;color:var(--muted)}
+.flash{background:var(--gold);color:#1A1A1A;border-radius:14px;padding:10px 14px;font-weight:800;font-size:18px;text-align:center}
+.ad{border:2px dashed var(--gold);border-radius:16px;padding:12px 14px}
+.ad small{color:var(--gold);font-weight:700}
+.list .it{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.status{font-size:13px;font-weight:600;background:var(--line);color:#BFF0D4;padding:6px 10px;border-radius:999px;align-self:flex-start}
+h3{margin:0;font-size:17px}
+.adbig{background:var(--gold);color:#1A1A1A;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}.adbig small{font-weight:700;font-size:13px}
+.adpop{position:fixed;inset:0;background:rgba(5,15,40,.85);z-index:9;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:460px;margin:0 auto}
+.sc table{width:100%;border-collapse:collapse;font-size:15px}.sc th{font-size:13px;color:var(--soft);font-weight:600;text-align:right;padding:6px 0 4px 8px;border-bottom:1px solid #DDE3EF}.sc th:first-child,.sc td:first-child{text-align:left;padding-left:0}.sc td{text-align:right;padding:7px 0 7px 8px;border-bottom:1px solid #EEF1F7;vertical-align:top;white-space:nowrap}.sc td:first-child{white-space:normal}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="data:image/jpeg;base64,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" alt="Parab Enterprises लोगो"><span>परब एंटरप्रायझेसची सेवा</span></div>
+  <div class="title"><small>DIGAMBAR PARAB</small><b>Live Sports</b></div>
+  <div class="tabs"><button id="tS" onclick="setTab('s')">स्कोअरर</button><button id="tL" onclick="setTab('l')">लाइव्ह (प्रेक्षक)</button></div>
+  <div id="app"></div>
+</div>
+<script>
+const COLORS=[['#E04848','#fff'],['#F2C230','#1A1A1A'],['#2BA84A','#fff'],['#8E44C9','#fff'],['#FF7A1A','#1A1A1A'],['#1AA3B8','#1A1A1A'],['#1E6FD9','#fff'],['#E85B9C','#fff']];
+const KEY='dpls_match_v1', AKEY='dpls_archive_v1';
+let tab='l', M=null, ui={extra:null, wkt:null, old:null, admin:false}, adPop=false;
+let user=null, role={admin:false,scorer:false}, live=[], liveSel=null, done=[], fbOk=false, scorerList=[];
+function load(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}
+  if(window.FB&&user&&M&&M.id&&M.scorer===mail()){window.FB.save(M).catch(e=>alertBox('सर्व्हरवर सेव्ह झाले नाही: '+e.code))}}
+function mail(){return user&&user.email?user.email.toLowerCase():''}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function fg(c){const f=COLORS.find(x=>x[0]===c);return f?f[1]:'#fff'}
+function badge(t,s){s=s||24;return `<span class="badge" style="width:${s}px;height:${s}px;background:${t.color};color:${fg(t.color)}">${esc(t.letter)}</span>`}
+function team(k){return k==='A'?M.A:M.B}
+function players(t){return (t.players||'').split(',').map(s=>s.trim()).filter(Boolean)}
+
+/* ---------- सामन्याची गणना (सर्व काही नोंदींवरून) ---------- */
+function calc(inn){
+  const S={runs:0,wk:0,legal:0,ext:0,bats:{},order:[],str:null,non:null,bowler:null,prevBowler:null,bw:{},exb:{wd:0,nb:0,b:0,lb:0},over:[],needBowler:true,needBatter:false,last:null,done:false,overs:M.overs};
+  function addBat(n){if(!S.bats[n]){S.bats[n]={r:0,b:0,f:0,s:0,out:''};S.order.push(n)}}
+  S.str=inn.openers[0];S.non=inn.openers[1];addBat(S.str);addBat(S.non);
+  const maxWk=Math.max(1,(M.per||11)-1), target=inn.target||null;
+  let fresh=false;
+  for(const e of inn.events){
+    if(e.k==='bowler'){S.prevBowler=S.bowler;S.bowler=e.n;if(!S.bw[e.n])S.bw[e.n]={b:0,r:0,w:0};S.needBowler=false;S.over=[];fresh=false;continue}
+    if(e.k==='batter'){addBat(e.n);if(S.str===null)S.str=e.n;else S.non=e.n;S.needBatter=false;continue}
+    if(fresh){S.over=[];fresh=false}
+    const r=e.r||0,B=S.bats[S.str],W=S.bw[S.bowler];let legal=true,lab=String(r),kind='';
+    if(e.t==='run'){S.runs+=r;B.r+=r;B.b++;W.r+=r;if(r===4){B.f++;kind='k4'}if(r===6){B.s++;kind='k4'}}
+    else if(e.t==='wd'){S.runs+=1+r;S.ext+=1+r;S.exb.wd+=1+r;W.r+=1+r;legal=false;lab='Wd'+(r?'+'+r:'');kind='kx'}
+    else if(e.t==='nb'){S.runs+=1+r;S.ext+=1;S.exb.nb+=1;B.r+=r;B.b++;W.r+=1+r;legal=false;lab='Nb'+(r?'+'+r:'');kind='kx';if(r===4)B.f++;if(r===6)B.s++}
+    else if(e.t==='bye'||e.t==='lb'){S.runs+=r;S.ext+=r;if(e.t==='bye')S.exb.b+=r;else S.exb.lb+=r;B.b++;legal=true;lab=r+(e.t==='bye'?'B':'LB');kind='kx'}
+    if(e.out){S.wk++;if(e.out.how!=='रनआउट')W.w++;const name=e.out.who==='n'?S.non:S.str;S.bats[name].out=e.out.how;S.bats[name].by=e.out.how==='रनआउट'?'':S.bowler;if(e.out.who==='n')S.non=null;else S.str=null;lab='W';kind='kw'}
+    S.over.push({lab,kind});S.last=e;
+    if(r%2===1&&e.t!=='wd'||e.t==='wd'&&r%2===1){const t=S.str;S.str=S.non;S.non=t}
+    if(legal){S.legal++;W.b++;if(S.legal%6===0){const t=S.str;S.str=S.non;S.non=t;fresh=true;S.needBowler=true}}
+    if(e.out)S.needBatter=true;
+  }
+  if(S.str===null&&S.non!==null&&!S.needBatter){S.str=S.non;S.non=null}
+  if(S.legal>=M.overs*6||S.wk>=maxWk||(target&&S.runs>=target))S.done=true;
+  if(S.done){S.needBowler=false;S.needBatter=false}
+  return S;
+}
+const ov=l=>Math.floor(l/6)+'.'+(l%6);
+const rr=(r,l)=>l?(r*6/l).toFixed(2):'0.00';
+
+/* ---------- स्कोअरर ---------- */
+function renderSetup(){
+  const A=M&&M.A||{name:'',color:COLORS[0][0],letter:'',players:''},B=M&&M.B||{name:'',color:COLORS[1][0],letter:'',players:''};
+  const sw=(k,c)=>COLORS.map(x=>`<button type="button" aria-label="रंग" class="${x[0]===c?'on':''}" style="background:${x[0]}" onclick="pickColor('${k}','${x[0]}')"></button>`).join('');
+  return `<div class="card"><h3>नवीन सामना</h3>
+  <label>टूर्नामेंटचे नाव<input id="fT" value="${esc(M&&M.tour||'अणसुरे प्रीमियर लीग')}"></label>
+  <div class="row"><label>वर्ष<input id="fY" type="number" value="${M&&M.year||new Date().getFullYear()}"></label>
+  <label>ओव्हर्स<select id="fO">${[5,6,7,8,10].map(o=>`<option ${o===(M&&M.overs||6)?'selected':''}>${o}</option>`).join('')}</select></label>
+  <label>खेळाडू/संघ<input id="fP" type="number" value="${M&&M.per||11}"></label></div>
+  <label>संघ 1 चे नाव<input id="fAn" value="${esc(A.name)}" placeholder="उदा. अणसुरे इलेव्हन"></label>
+  <div class="sw" id="swA">${sw('A',A.color)}</div>
+  <label>संघ 1 चे खेळाडू (स्वल्पविरामाने, ऐच्छिक)<input id="fAp" value="${esc(A.players)}"></label>
+  <label>संघ 2 चे नाव<input id="fBn" value="${esc(B.name)}"></label>
+  <div class="sw" id="swB">${sw('B',B.color)}</div>
+  <label>संघ 2 चे खेळाडू (ऐच्छिक)<input id="fBp" value="${esc(B.players)}"></label>
+  <div class="row"><label>टॉस कोणी जिंकला<select id="fW"><option value="A">संघ 1</option><option value="B">संघ 2</option></select></label>
+  <label>निर्णय<select id="fC"><option value="bat">फलंदाजी</option><option value="bowl">गोलंदाजी</option></select></label></div>
+  <button class="big" onclick="startMatch()">पुढे: सलामीचे फलंदाज</button></div>`;
+}
+let tmpColor={A:COLORS[0][0],B:COLORS[1][0]};
+function pickColor(k,c){tmpColor[k]=c;document.querySelectorAll('#sw'+k+' button').forEach(b=>b.classList.toggle('on',b.style.background&&b.getAttribute('style').includes(c)))}
+function startMatch(){
+  const g=id=>document.getElementById(id).value.trim();
+  const An=g('fAn')||'संघ 1',Bn=g('fBn')||'संघ 2';
+  if(tmpColor.A===tmpColor.B){alertBox('दोन्ही संघांना वेगळे रंग निवडा.');return}
+  M={tour:g('fT')||'टूर्नामेंट',year:+g('fY')||new Date().getFullYear(),overs:+g('fO')||6,per:Math.max(2,+g('fP')||11),
+    A:{name:An,color:tmpColor.A,letter:An.charAt(0),players:g('fAp')},B:{name:Bn,color:tmpColor.B,letter:Bn.charAt(0),players:g('fBp')},
+    toss:{w:g('fW'),c:g('fC')},inn:[],status:'openers',created:Date.now(),id:'m'+Date.now()+Math.random().toString(36).slice(2,6),scorer:mail()};
+  const batFirst=(M.toss.c==='bat')?M.toss.w:(M.toss.w==='A'?'B':'A');
+  M.next={bat:batFirst,bowl:batFirst==='A'?'B':'A'};save();render();
+}
+function renderOpeners(){
+  const bt=team(M.next.bat),pl=players(bt);
+  const dl=`<datalist id="dlB">${pl.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>`;
+  const tgt=M.inn.length?`<div class="hint">लक्ष्य: ${calc(M.inn[0]).runs+1} रन</div>`:'';
+  return `<div class="card"><h3>${M.inn.length?'दुसरा डाव':'पहिला डाव'}: <span class="tn" style="display:inline-flex">${badge(bt)} ${esc(bt.name)}</span> फलंदाजी</h3>${tgt}
+  ${dl}<label>स्ट्राइकवरचा फलंदाज<input id="o1" list="dlB" value="${esc(pl[0]||'फलंदाज 1')}"></label>
+  <label>दुसरा फलंदाज<input id="o2" list="dlB" value="${esc(pl[1]||'फलंदाज 2')}"></label>
+  <button class="big" onclick="startInn()">डाव सुरू करा</button>
+  <button class="ghost" onclick="if(confirmBox())newMatch()">सामना रद्द करा</button></div>`;
+}
+function startInn(){
+  const a=document.getElementById('o1').value.trim()||'फलंदाज 1',b=document.getElementById('o2').value.trim()||'फलंदाज 2';
+  if(a===b){alertBox('दोन्ही फलंदाज वेगळे हवेत.');return}
+  const inn={bat:M.next.bat,bowl:M.next.bowl,openers:[a,b],events:[]};
+  if(M.inn.length)inn.target=calc(M.inn[0]).runs+1;
+  M.inn.push(inn);M.status='live';save();render();
+}
+function cur(){return M.inn[M.inn.length-1]}
+function renderScorer(){
+  const inn=cur(),S=calc(inn),bt=team(inn.bat),bl=team(inn.bowl);
+  let h=`<span class="status">● सेव्ह होत आहे · नेटवर्क नसेल तर फोनमध्ये साठवले जाते</span>
+  <div class="white"><div class="m" style="font-size:14px">${esc(M.tour)} ${M.year} · ${M.overs} ओव्हर्स</div>
+  <div class="tn">${badge(bt)}<b style="font-size:18px">${esc(bt.name)}</b><span class="m">vs</span>${badge(bl,20)}<span class="m">${esc(bl.name)}</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:48px;line-height:1">${S.runs}/${S.wk}</b><b style="color:#B5650B;font-size:18px">ओव्हर ${ov(S.legal)}</b></div>
+  <div class="m">रनरेट ${rr(S.runs,S.legal)} · एक्स्ट्रा ${S.ext}${inn.target?` · लक्ष्य ${inn.target} · ${Math.max(0,inn.target-S.runs)} रन ${M.overs*6-S.legal} चेंडूत`:''}</div></div>`;
+  [S.str,S.non].forEach((n,i)=>{if(n){const b=S.bats[n];h+=`<div class="bat ${i===0?'on':''}"><b>${esc(n)}${i===0?' *':''}</b><span>${b.r} (${b.b})</span></div>`}});
+  if(S.bowler){const w=S.bw[S.bowler];h+=`<div class="hint">गोलंदाज: ${esc(S.bowler)} · ${ov(w.b)}-${w.r}-${w.w}</div>`}
+  h+=`<div class="hint">ही ओव्हर</div><div class="balls">${S.over.map(b=>`<span class="ball ${b.kind}">${b.lab}</span>`).join('')}</div>`;
+  if(S.done){
+    h+=`<div class="flash">डाव संपला: ${S.runs}/${S.wk} (${ov(S.legal)})</div>`;
+    h+=M.inn.length===1?`<button class="big" onclick="toInn2()">दुसरा डाव सुरू करा</button>`:`<button class="big" onclick="finish()">सामना संपवा आणि निकाल सेव्ह करा</button>`;
+    h+=`<button class="ghost" onclick="undo()">↶ Undo (मागचा चेंडू)</button>`;return h;
+  }
+  if(S.needBatter){
+    const used=new Set(S.order),pl=players(bt).filter(p=>!used.has(p));
+    h+=`<div class="card"><h3>नवीन फलंदाज</h3><datalist id="dlN">${pl.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+    <input id="nb" list="dlN" value="${esc(pl[0]||'फलंदाज '+(S.order.length+1))}"><button class="big" onclick="addEv('batter','nb')">फलंदाज आला</button>
+    <button class="ghost" onclick="undo()">↶ Undo</button></div>`;return h;
+  }
+  if(S.needBowler){
+    const pl=players(bl);
+    h+=`<div class="card"><h3>${S.legal?'नवीन ओव्हर: गोलंदाज निवडा':'पहिला गोलंदाज'}</h3><datalist id="dlW">${pl.map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
+    <input id="nw" list="dlW" value="${esc(pl.find(p=>p!==S.bowler)||'')}" placeholder="गोलंदाजाचे नाव">
+    ${S.bowler?`<div class="hint">मागच्या ओव्हरचा गोलंदाज: ${esc(S.bowler)} (सलग दोन ओव्हर्स टाकू शकत नाही)</div>`:''}
+    <button class="big" onclick="addEv('bowler','nw')">ओव्हर सुरू करा</button>${S.legal?'<button class="ghost" onclick="undo()">↶ Undo</button>':''}</div>`;return h;
+  }
+  if(ui.wkt){
+    h+=`<div class="card"><h3>विकेट</h3><label>कसा आउट<select id="wh">${['बोल्ड','झेल','LBW','रनआउट','स्टंप','हिट विकेट','इतर'].map(x=>`<option>${x}</option>`).join('')}</select></label>
+    <label>कोण आउट<select id="ww"><option value="s">${esc(S.str)} (स्ट्राइक)</option><option value="n">${esc(S.non)}</option></select></label>
+    <button class="big" style="background:var(--red);color:#fff" onclick="doWkt()">विकेट नोंदवा</button><button class="ghost" onclick="ui.wkt=null;render()">रद्द</button></div>`;return h;
+  }
+  const ex=ui.extra,nm={wd:'वाइड',nb:'नो-बॉल',bye:'बाय',lb:'लेग-बाय'};
+  if(ex)h+=`<div class="hint" style="color:var(--gold)">${nm[ex]} निवडले: आता किती रन झाले ते दाबा (काही नसेल तर 0)</div>`;
+  h+=`<div class="pad">${[0,1,2,3].map(r=>`<button class="n" onclick="tapRun(${r})">${r}</button>`).join('')}
+  <button class="b4" onclick="tapRun(4)">4</button><button class="b4" onclick="tapRun(6)">6</button>
+  ${['wd','nb','bye','lb'].map(k=>`<button class="x ${ex===k?'sel':''}" onclick="tapEx('${k}')">${nm[k]}</button>`).join('')}
+  <button class="w" onclick="ui.wkt=1;ui.extra=null;render()">विकेट</button>
+  <button class="u" onclick="undo()">↶ Undo (मागचा चेंडू रद्द करा)</button></div>`;
+  return h;
+}
+function tapEx(k){ui.extra=ui.extra===k?null:k;render()}
+function tapRun(r){const t=ui.extra||'run';cur().events.push({k:'ball',t,r});ui.extra=null;save();render()}
+function doWkt(){cur().events.push({k:'ball',t:'run',r:0,out:{how:document.getElementById('wh').value,who:document.getElementById('ww').value}});ui.wkt=null;save();render()}
+function addEv(k,id){
+  const n=document.getElementById(id).value.trim();if(!n){alertBox('नाव टाका.');return}
+  const S=calc(cur());
+  if(k==='bowler'&&S.bowler&&n===S.bowler){alertBox('हाच गोलंदाज मागची ओव्हर टाकत होता. दुसरा गोलंदाज निवडा.');return}
+  if(k==='batter'&&S.bats[n]){alertBox('हा फलंदाज आधीच खेळला आहे.');return}
+  cur().events.push({k,n});save();render();
+}
+function undo(){const e=cur().events;if(e.length){e.pop();ui={extra:null,wkt:null,old:null};save();render()}}
+function toInn2(){const f=cur();M.next={bat:f.bowl,bowl:f.bat};M.status='openers';save();render()}
+function result(){
+  if(M.inn.length<2)return '';
+  const a=calc(M.inn[0]),b=calc(M.inn[1]),t1=team(M.inn[0].bat),t2=team(M.inn[1].bat);
+  if(b.runs>a.runs)return `${t2.name} ${Math.max(1,(M.per-1)-b.wk)} विकेट्सनी विजयी`;
+  if(a.runs>b.runs)return `${t1.name} ${a.runs-b.runs} रननी विजयी`;
+  return 'सामना बरोबरीत (टाय)';
+}
+function finish(){
+  M.status='done';M.result=result();save();
+  if(window.FB){render();return}
+  const arc=load(AKEY,[]);arc.unshift({tour:M.tour,year:M.year,A:M.A,B:M.B,s:M.inn.map(i=>{const S=calc(i);return{bat:i.bat,runs:S.runs,wk:S.wk,ov:ov(S.legal)}}),result:M.result,at:Date.now(),m:JSON.parse(JSON.stringify(M))});
+  try{localStorage.setItem(AKEY,JSON.stringify(arc))}catch(e){}
+  render();
+}
+function newMatch(){const keep=M?{tour:M.tour,year:M.year,overs:M.overs,per:M.per}:null;M=keep;try{localStorage.removeItem(KEY)}catch(e){}ui={extra:null,wkt:null,old:null};tmpColor={A:COLORS[0][0],B:COLORS[1][0]};render()}
+function alertBox(t){const d=document.getElementById('msg');if(d){d.textContent=t;d.style.display='block';setTimeout(()=>d.style.display='none',3500)}}
+function confirmBox(){return true}
+
+/* ---------- प्रेक्षक ---------- */
+function withMatch(m,fn){const o=M;M=m;try{return fn()}finally{M=o}}
+function adBox(title){return `<div class="adbig"><small>${title}</small><div style="font-size:20px;font-weight:800">[प्रायोजक दुकानाचे नाव]</div><div>[दुकानाची जाहिरात / ऑफर]</div><div class="hint" style="color:#1A1A1A">संपर्क: [दुकानाचा फोन]</div></div>`}
+function renderOld(){
+  const a=done[ui.old];if(!a){ui.old=null;return renderLive()}
+  let h=`<button class="ghost" onclick="ui.old=null;render()">← सगळे जुने सामने</button>
+  <div class="white"><div class="m" style="font-size:14px">${esc(a.tour)} ${a.year}</div><div class="tn">${badge(a.A)}<b>${esc(a.A.name)}</b><span class="m">vs</span>${badge(a.B)}<b>${esc(a.B.name)}</b></div><b style="font-size:18px">${esc(a.result)}</b>
+  <div class="m" style="font-size:13px">${new Date(a.created).toLocaleDateString('mr-IN')}</div></div>`;
+  return h+withMatch(a,()=>a.inn.map((i,k)=>scorecard(i,k)).join(''));
+}
+function liveCard(){
+  let h='';const inn=cur(),S=calc(inn),bt=team(inn.bat),bl=team(inn.bowl);
+  const first=M.inn.length>1?calc(M.inn[0]):null;
+  if(M.status==='live'&&S.needBowler&&S.legal>0&&!S.done)h+=adBox(`ओव्हर ${S.legal/6} संपली · ओव्हर ब्रेक जाहिरात`);
+  if(S.last&&S.last.k==='ball'&&!S.last.out&&(S.last.r===6||S.last.r===4)&&M.status==='live')h+=`<div class="flash">${S.last.r===6?'षटकार!':'चौकार!'} · हा ${S.last.r===6?'षटकार':'चौकार'} [प्रायोजक दुकान] तर्फे</div>`;
+  h+=`<div class="white"><div style="display:flex;justify-content:space-between;font-size:13px" class="m"><span>${esc(M.tour)} ${M.year}</span><b style="color:var(--red)">● LIVE</b></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="tn">${badge(bt)}<b style="font-size:20px">${esc(bt.name)}</b></span><b style="font-size:30px">${S.runs}/${S.wk} <span class="m" style="font-size:15px">(${ov(S.legal)})</span></b></div>
+  <div style="display:flex;justify-content:space-between;align-items:baseline" class="m"><span class="tn">${badge(bl)}<b style="font-size:17px">${esc(bl.name)}</b></span><span>${first?`${first.runs}/${first.wk} (${ov(first.legal)})`:'फलंदाजी बाकी'}</span></div>
+  <div style="height:1px;background:#DDE3EF;margin:4px 0"></div>`;
+  [S.str,S.non].forEach((n,i)=>{if(n){const b=S.bats[n];h+=`<div style="display:flex;justify-content:space-between"><b>${esc(n)}${i===0?' *':''}</b><span>${b.r} (${b.b}) · 4×${b.f} 6×${b.s}</span></div>`}});
+  if(S.bowler){const w=S.bw[S.bowler];h+=`<div class="m" style="display:flex;justify-content:space-between;font-size:14px"><span>गोलंदाज: ${esc(S.bowler)} ${ov(w.b)}-${w.r}-${w.w}</span><span>रनरेट ${rr(S.runs,S.legal)}</span></div>`}
+  if(inn.target)h+=`<b style="color:#B5650B">${esc(bt.name)} ला ${Math.max(0,M.overs*6-S.legal)} चेंडूत ${Math.max(0,inn.target-S.runs)} रन हवे</b>`;
+  h+=`<div class="balls">${S.over.map(b=>`<span class="ball ${b.kind}">${b.lab}</span>`).join('')}</div><span class="m" style="font-size:13px">ही ओव्हर <b>[प्रायोजक दुकान]</b> तर्फे</span></div>`;
+  return h+M.inn.map((i,k)=>scorecard(i,k)).join('');
+}
+function renderLive(){
+  if(ui.old!=null)return renderOld();
+  let h='';
+  if(adPop)h+=`<div class="adpop">${adBox('जाहिरात')}<button class="ghost" style="margin-top:8px" onclick="adPop=false;render()">बंद करा ✕</button></div>`;
+  if(!fbOk)h+=`<div class="hint">सर्व्हरशी जोडणी होत आहे…</div>`;
+  const ls=live.filter(m=>m.inn&&m.inn.length);
+  if(ls.length){
+    if(!ls.find(m=>m.id===liveSel))liveSel=ls[0].id;
+    if(ls.length>1)h+=`<div class="tabs" style="flex-wrap:wrap">${ls.map(m=>`<button class="${m.id===liveSel?'on':''}" onclick="liveSel='${m.id}';render()">${esc(m.A.name)} vs ${esc(m.B.name)}</button>`).join('')}</div>`;
+    h+=withMatch(ls.find(m=>m.id===liveSel),liveCard);
+  } else h+=`<div class="card"><h3>सध्या कोणताही सामना लाइव्ह नाही</h3><div class="hint">स्कोअररने सामना सुरू केल्यावर स्कोअर इथे आपोआप दिसेल.</div></div>`;
+  h+=`<div class="ad"><small>जाहिरात</small><div style="font-weight:700">[तुमच्या दुकानाची जाहिरात इथे]</div><div class="hint">संपर्क: 9702130293</div></div>`;
+  if(done.length){
+    const groups={};done.forEach((a,ix)=>{const k=a.tour+' '+a.year;(groups[k]=groups[k]||[]).push(ix)});
+    h+=`<div class="card list"><h3>जुने सामने (टूर्नामेंट + वर्षानुसार)</h3><div class="hint">कोणत्याही सामन्यावर दाबून पूर्ण स्कोअरकार्ड बघा</div>`;
+    Object.keys(groups).forEach(k=>{h+=`<div style="color:var(--gold);font-weight:700;margin-top:6px">${esc(k)}</div>`;groups[k].forEach(ix=>{const a=done[ix];h+=`<div class="it" style="cursor:pointer" onclick="ui.old=${ix};render()"><span class="tn">${badge(a.A,20)}${esc(a.A.name)} vs ${badge(a.B,20)}${esc(a.B.name)}</span><span style="color:var(--gold);font-weight:700">स्कोअरकार्ड ›</span></div><div class="hint" style="padding-bottom:6px">${esc(a.result)}</div>`})});
+    h+='</div>';
+  }
+  return h;
+}
+function loadDone(){if(window.FB)window.FB.loadDone().then(d=>{done=d.sort((a,b)=>b.created-a.created);if(tab==='l')render()}).catch(()=>{})}
+function renderLogin(){
+  if(!fbOk)return `<div class="card"><h3>सर्व्हरशी जोडणी होत आहे…</h3></div>`;
+  if(!user)return `<div class="card"><h3>स्कोअरर / आयोजक लॉगिन</h3><div class="hint">स्कोअर टाकण्यासाठी Google खात्याने लॉगिन करा. प्रेक्षकांना लॉगिनची गरज नाही.</div><button class="big" onclick="window.FB.login()">Google ने लॉगिन करा</button></div>`;
+  return `<div class="card"><h3>परवानगी नाही</h3><div class="hint">${esc(user.email)} या खात्याला अजून स्कोअरर परवानगी नाही. ॲडमिनला हा ईमेल पाठवा.</div><button class="ghost" onclick="window.FB.logout()">लॉगआउट</button></div>`;
+}
+function renderAdmin(){
+  return `<div class="card"><h3>ॲडमिन: स्कोअरर परवानगी</h3>
+  <div class="list">${scorerList.map(e=>`<div class="it"><span>${esc(e)}</span><button class="x" style="height:36px;border:0;border-radius:10px;padding:0 10px;color:#fff;background:var(--red)" onclick="delScorer('${esc(e)}')">काढा</button></div>`).join('')||'<div class="hint">अजून कोणी स्कोअरर नाही</div>'}</div>
+  <label>नवीन स्कोअररचा Gmail<input id="se" type="email" placeholder="example@gmail.com"></label>
+  <button class="big" onclick="addScorer()">परवानगी द्या</button><button class="ghost" onclick="ui.admin=false;render()">← स्कोअरिंगकडे</button></div>`;
+}
+function refreshScorers(){window.FB.listScorers().then(l=>{scorerList=l;render()}).catch(e=>alertBox('यादी मिळाली नाही: '+e.code))}
+function addScorer(){const e=document.getElementById('se').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alertBox('बरोबर ईमेल टाका.');return}window.FB.addScorer(e).then(refreshScorers).catch(x=>alertBox('जमले नाही: '+x.code))}
+function delScorer(e){window.FB.delScorer(e).then(refreshScorers).catch(x=>alertBox('जमले नाही: '+x.code))}
+window.onFBReady=function(){fbOk=true;loadDone();render()};
+window.onUser=async function(u){
+  user=u;role={admin:false,scorer:false};
+  if(u){role=await window.FB.role(mail());
+    if((role.scorer||role.admin)&&(!M||!M.id)){try{const mine=await window.FB.myOpen(mail());if(mine.length){M=mine.sort((a,b)=>b.created-a.created)[0];try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}}}catch(e){}}
+    if(role.admin)refreshScorers();
+  }
+  render();
+};
+window.onLive=function(arr){live=arr.sort((a,b)=>b.created-a.created);if(tab==='l'&&ui.old==null)render()};
+function scorecard(inn,k){
+  const S=calc(inn),bt=team(inn.bat),bl=team(inn.bowl);
+  const notOut=n=>n===S.str||n===S.non;
+  let h=`<div class="white sc"><div class="tn"><b style="font-size:17px">${k?'दुसरा':'पहिला'} डाव:</b>${badge(bt,22)}<b style="font-size:17px">${esc(bt.name)}</b></div>
+  <table><thead><tr><th>फलंदाज</th><th>रन</th><th>चेंडू</th><th>4</th><th>6</th></tr></thead><tbody>`;
+  S.order.forEach(n=>{const b=S.bats[n];const st=b.out?esc(b.out)+(b.by?' · '+esc(b.by):''):(notOut(n)?'नाबाद':'');
+    h+=`<tr><td><b>${esc(n)}</b><div class="m" style="font-size:13px">${st}</div></td><td><b>${b.r}</b></td><td>${b.b}</td><td>${b.f}</td><td>${b.s}</td></tr>`});
+  h+=`</tbody></table>
+  <div style="display:flex;justify-content:space-between;font-size:15px"><span>एक्स्ट्रा <span class="m" style="font-size:13px">(वाइड ${S.exb.wd}, नो-बॉल ${S.exb.nb}, बाय ${S.exb.b}, लेग-बाय ${S.exb.lb})</span></span><b>${S.ext}</b></div>
+  <div style="display:flex;justify-content:space-between;font-size:17px;border-top:1px solid #DDE3EF;padding-top:6px"><b>एकूण</b><b>${S.runs}/${S.wk} (${ov(S.legal)} ओव्हर)</b></div>
+  <table><thead><tr><th>गोलंदाज (${esc(bl.name)})</th><th>ओव्हर</th><th>रन</th><th>विकेट</th></tr></thead><tbody>`;
+  Object.keys(S.bw).forEach(n=>{const w=S.bw[n];h+=`<tr><td><b>${esc(n)}</b></td><td>${ov(w.b)}</td><td>${w.r}</td><td><b>${w.w}</b></td></tr>`});
+  return h+'</tbody></table></div>';
+}
+/* ---------- मुख्य ---------- */
+function setTab(t){tab=t;ui.old=null;if(t==='l')loadDone();render()}
+function render(){
+  document.getElementById('tS').classList.toggle('on',tab==='s');document.getElementById('tL').classList.toggle('on',tab==='l');
+  let h='<div id="msg" class="flash" style="display:none;background:var(--red);color:#fff"></div>';
+  if(tab==='l')h+=renderLive();
+  else if(!user||!(role.scorer||role.admin))h+=renderLogin();
+  else if(ui.admin)h+=renderAdmin();
+  else{h+=`<div class="hint" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${esc(user.email)}</span><span>${role.admin?'<a href="#" onclick="ui.admin=true;event.preventDefault();render()" style="color:var(--gold)">ॲडमिन</a> · ':''}<a href="#" onclick="event.preventDefault();window.FB.logout()" style="color:var(--gold)">लॉगआउट</a></span></div>`;
+  if(!M||!M.status)h+=renderSetup();
+  else if(M.status==='openers')h+=renderOpeners();
+  else if(M.status==='live')h+=renderScorer();
+  else h+=`<div class="white"><b style="font-size:20px">${esc(M.result)}</b><span class="m">निकाल "लाइव्ह" टॅबमध्ये ${esc(M.tour)} ${M.year} खाली सेव्ह झाला.</span></div><button class="big" onclick="newMatch()">पुढचा सामना सुरू करा</button>`;}
+  document.getElementById('app').innerHTML=h;
+  if(M&&M.A&&!M.status){tmpColor={A:M.A.color,B:M.B.color}}
+}
+M=load(KEY,null);
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===AKEY){M=load(KEY,null);render()}});
+render();
+setInterval(()=>{if(tab==='l'&&ui.old==null){adPop=true;render();setTimeout(()=>{if(adPop){adPop=false;render()}},15000)}},15*60*1000);
+</script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeFirestore,persistentLocalCache,doc,setDoc,getDoc,deleteDoc,collection,query,where,onSnapshot,getDocs} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyCmKiF__WAiudLZXWFqmyBfBAubQlShZ4Y",authDomain:"digambar-parab-live-sports.firebaseapp.com",projectId:"digambar-parab-live-sports",storageBucket:"digambar-parab-live-sports.firebasestorage.app",messagingSenderId:"1096057253169",appId:"1:1096057253169:web:4acec2929f27a07243d410"};
+const app=initializeApp(firebaseConfig);
+const auth=getAuth(app);
+const db=initializeFirestore(app,{localCache:persistentLocalCache()});
+const prov=new GoogleAuthProvider();
+window.FB={
+  login(){return signInWithPopup(auth,prov).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return signInWithRedirect(auth,prov);alertBox('लॉगिन झाले नाही: '+e.code)})},
+  logout(){return signOut(auth)},
+  save(m){return setDoc(doc(db,'matches',m.id),JSON.parse(JSON.stringify(m)))},
+  async loadDone(){const s=await getDocs(query(collection(db,'matches'),where('status','==','done')));return s.docs.map(d=>d.data())},
+  async myOpen(email){const s=await getDocs(query(collection(db,'matches'),where('scorer','==',email)));return s.docs.map(d=>d.data()).filter(m=>m.status!=='done')},
+  async role(email){let admin=false,scorer=false;
+    try{await getDoc(doc(db,'config','adminOnly'));admin=true}catch(e){}
+    try{scorer=(await getDoc(doc(db,'scorers',email))).exists()}catch(e){}
+    return {admin,scorer}},
+  async listScorers(){const s=await getDocs(collection(db,'scorers'));return s.docs.map(d=>d.id)},
+  addScorer(e){return setDoc(doc(db,'scorers',e),{at:Date.now()})},
+  delScorer(e){return deleteDoc(doc(db,'scorers',e))}
+};
+onSnapshot(query(collection(db,'matches'),where('status','in',['openers','live'])),s=>window.onLive(s.docs.map(d=>d.data())),()=>{});
+onAuthStateChanged(auth,u=>window.onUser(u));
+window.onFBReady();
+</script>
+</body>
+</html>
