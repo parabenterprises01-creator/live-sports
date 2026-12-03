@@ -677,7 +677,7 @@ function settleCard(t,list,settle){
 function doSettle(tid){const s={at:Date.now(),note:val('stN')};window.FB.set('settle',tid,s).then(()=>{tSettle=s;render()}).catch(err)}
 function billLine(b){
   const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id)||{},d=itemDue(b);
-  const code=b.code||KIND2CODE[b.kind]||codeOf(it),own=SLOTS[code]&&SLOTS[code].own==='parab';
+  const code=b.code||KIND2CODE[b.kind]||codeOf(it),own=billTid(b)==='all';
   let info=`${code} · ${SLOTS[code]?SLOTS[code].n:''}${b.qty?` · ${b.qty} ${SLOTS[code].u} × ₹${b.rate}`:''} · ${own?'100% परब':'वाटणी'}`;
   if(typeof d!=='number')info+=` · ${d.c} × ₹${b.rate} = ₹${d.amt} · ॲडव्हान्स ₹${b.advance||0}`;
   const due=dueAmt(b),bal=due-(b.received||0);
@@ -702,7 +702,7 @@ function tName(tid){const t=tours.find(x=>x.id===tid);return t?t.name+' '+t.year
 function adminPay(){
   const l=(A_.billing||[]).filter(b=>!b.paid||(dueAmt(b)>(b.received||0)&&(b.kind==='four'||b.kind==='six')));
   return `<div class="hint">QR वर पैसे आले आहेत हे तपासूनच "मिळाले" दाबा. त्यानंतर जाहिरात आपोआप सुरू होते.</div>
-  <div class="card list"><h3>पैसे बाकी (${l.length})</h3>${l.map(b=>`<div class="grp">${esc(tName(b.tid||'all'))}</div>`+billLine(b)).join('')||'<div class="hint">सध्या कोणतीही नोंद बाकी नाही. 👍</div>'}</div>`;
+  <div class="card list"><h3>पैसे बाकी (${l.length})</h3>${l.map(b=>`<div class="grp">${esc(billTid(b)==='old'?'जुनी चाचणी नोंद':tName(billTid(b)))}</div>`+billLine(b)).join('')||'<div class="hint">सध्या कोणतीही नोंद बाकी नाही. 👍</div>'}</div>`;
 }
 function adminTours(){
   const t=tours.find(x=>x.id===ui.atour);if(t)return adminTour(t);
@@ -730,7 +730,9 @@ function adminTour(t){
 
 function adminAds(){
   const my=ads.filter(a=>!a.tid||a.tid==='all'),r=prates(),code=ui.pslot||'P1';
-  return `<div class="card list"><h3>परब जाहिराती (${my.length})</h3>${my.map(a=>{const b=billFor(a.id,A_.billing);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(a.shop)}</b> · ₹${firstPay(b)}<div class="hint">${codeOf(a)} · ${SLOTS[codeOf(a)].n} · ${a.start||''} → ${a.end||''}</div>${statusPill(b)}</span>
+  const pb=(A_.billing||[]).filter(b=>billTid(b)==='all'),pd=pb.reduce((x,b)=>x+dueAmt(b),0),pr=pb.reduce((x,b)=>x+(b.received||0),0);
+  return `<div class="white"><b style="font-size:17px">परब जाहिरातींचा हिशोब (100% परब)</b><div style="display:flex;justify-content:space-between"><span>एकूण देय</span><b>₹${pd}</b></div><div style="display:flex;justify-content:space-between"><span>QR वर जमा</span><b style="color:#2B7A3D">₹${pr}</b></div><div style="display:flex;justify-content:space-between"><span>बाकी</span><b style="color:var(--red)">₹${Math.max(0,pd-pr)}</b></div></div>
+  <div class="card list"><h3>परब जाहिराती (${my.length})</h3>${my.map(a=>{const b=billFor(a.id,A_.billing);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(a.shop)}</b> · ₹${firstPay(b)}<div class="hint">${codeOf(a)} · ${SLOTS[codeOf(a)].n} · ${a.start||''} → ${a.end||''}</div>${statusPill(b)}</span>
   <span style="display:flex;gap:6px">${b.paid?`<button class="smallb" onclick="togAd('${a.id}')">${a.active?'थांबवा':'सुरू करा'}</button>`:`<button class="smallb green" onclick="markPaid('${a.id}')">₹${firstPay(b)} मिळाले → सुरू</button>`}<button class="smallb red" onclick="delReq('ads','${a.id}')">✕</button></span></div>`}).join('')||'<div class="hint">अजून नाही</div>'}</div>
   <div class="card"><h3>नवीन परब जाहिरात</h3><div class="slotpick">${['P1','P2','P3'].map(c=>`<button class="${c===code?'on':''}" onclick="ui.pslot='${c}';render()"><b>${c}</b><span>${SLOTS[c].n}</span><small>₹${r[c]}/${SLOTS[c].u}</small></button>`).join('')}</div>
   <div class="hint">${SLOTS[code].w}</div>
@@ -743,21 +745,26 @@ function adminAds(){
 function savePRates(){const r=readRates(['P1','P2','P3'],'q');if(!r)return;window.FB.set('config','app',Object.assign({},cfg,{rates:r})).then(()=>{cfg.rates=r;alertBox('दर सेव्ह झाले.');render()}).catch(err)}
 function togAd(id){const a=ads.find(x=>x.id===id);window.FB.set('ads',id,{active:!a.active},true).catch(err)}
 function billRows(){return (A_.billing||[]).map(b=>{const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id)||{};return {b,name:it.shop||'(हटवलेली नोंद)',amt:dueAmt(b),rec:b.received||0}})}
+function billTid(b){
+  if(b.tid)return b.tid;
+  const a=ads.find(x=>x.id===b.id);if(a)return a.tid&&a.tid!=='all'?a.tid:'all';
+  const s=sponsors.find(x=>x.id===b.id),m=s&&(A_.matches||[]).find(x=>x.id===s.mid);
+  return m&&m.tid?m.tid:'old';
+}
 function adminBill(){
-  const l=A_.billing||[],tsel=ui.billT||'all-t';
-  const fl=tsel==='all-t'?l:l.filter(b=>(b.tid||'all')===tsel);
+  const l=(A_.billing||[]).filter(b=>billTid(b)!=='all'),tsel=ui.billT||'all-t';
+  const fl=tsel==='all-t'?l:l.filter(b=>billTid(b)===tsel);
   const due=fl.reduce((s,b)=>s+dueAmt(b),0),rec=fl.reduce((s,b)=>s+(b.received||0),0);
-  let h=`<select class="tsel" onchange="ui.billT=this.value;render()"><option value="all-t">सगळ्या टूर्नामेंट्स</option><option value="all" ${tsel==='all'?'selected':''}>परब जाहिराती (100% परब)</option>${tours.map(t=>`<option value="${t.id}" ${tsel===t.id?'selected':''}>${esc(t.name)} ${t.year}</option>`).join('')}</select>
+  const old=l.filter(b=>billTid(b)==='old');
+  let h=`<div class="hint">इथे फक्त टूर्नामेंट्सचा (आयोजकांच्या जाहिरातींचा) हिशोब आहे. परब जाहिरातींचा हिशोब "परब जाहिराती" टॅबमध्ये आहे.</div>
+  <select class="tsel" onchange="ui.billT=this.value;render()"><option value="all-t">सगळ्या टूर्नामेंट्स</option>${tours.map(t=>`<option value="${t.id}" ${tsel===t.id?'selected':''}>${esc(t.name)} ${t.year}</option>`).join('')}${old.length?`<option value="old" ${tsel==='old'?'selected':''}>जुन्या चाचणी नोंदी (${old.length})</option>`:''}</select>
   <div class="white"><div style="display:flex;justify-content:space-between"><span>एकूण देय</span><b>₹${due}</b></div><div style="display:flex;justify-content:space-between"><span>QR वर जमा</span><b style="color:#2B7A3D">₹${rec}</b></div><div style="display:flex;justify-content:space-between"><span>बाकी</span><b style="color:var(--red)">₹${Math.max(0,due-rec)}</b></div></div>`;
   const t=tours.find(x=>x.id===tsel);
   if(t)h+=settleCard(t,fl,(A_.settle||[]).find(s=>s._id===t.id));
-  h+=`<div class="card list"><h3>नोंदी (${fl.length})</h3>${fl.map(billLine).join('')||'<div class="hint">अजून नोंद नाही</div>'}</div>`;
+  if(tsel==='old')h+=`<div class="hint">या जुन्या पद्धतीने बनलेल्या चाचणी नोंदी आहेत. त्या हटवा.</div>`;
+  h+=`<div class="card list"><h3>नोंदी (${fl.length})</h3>${fl.map(b=>(tsel==='all-t'?`<div class="grp">${esc(billTid(b)==='old'?'जुनी चाचणी नोंद':tName(billTid(b)))}</div>`:'')+billLine(b)+(billTid(b)==='old'?`<button class="smallb red" onclick="delReq('${ads.find(a=>a.id===b.id)?'ads':'sponsors'}','${b.id}')">ही जुनी नोंद हटवा</button>`:'')).join('')||'<div class="hint">अजून नोंद नाही</div>'}</div>`;
   return h+adminStats();
 }
-
-
-
-
 function loadAdmin(){
   if(!role.admin||!window.FB)return;
   Promise.all([window.FB.q('billing'),window.FB.q('matches'),window.FB.q('stats').catch(()=>[]),window.FB.q('settle').catch(()=>[])]).then(([b,m,st,se])=>{
