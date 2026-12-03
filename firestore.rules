@@ -6,6 +6,14 @@ service cloud.firestore {
     function isAdmin() { return signed() && email() == 'support.parabenterprises@gmail.com'; }
     function isScorer() { return signed() && exists(/databases/$(db)/documents/scorers/$(email())); }
     function tourPath(tid) { return /databases/$(db)/documents/tournaments/$(tid); }
+    function rateOf(tid, code) { return get(tourPath(tid)).data.rates[code]; }
+    function validOrgBill(id, d) {
+      return (d.code in ['A1', 'A2'] && d.kind == 'ad' && d.rate == rateOf(d.tid, d.code)
+                && d.qty == get(/databases/$(db)/documents/ads/$(id)).data.mids.size() && d.amount == d.rate * d.qty)
+        || (d.code == 'A3' && d.kind == 'over' && d.rate == rateOf(d.tid, 'A3') && d.amount == d.rate)
+        || (d.code == 'A4' && d.kind == 'four' && d.rate == rateOf(d.tid, 'A4'))
+        || (d.code == 'A5' && d.kind == 'six' && d.rate == rateOf(d.tid, 'A5'));
+    }
     function isTourOrg(tid) {
       return signed() && tid is string && tid != 'all' && exists(tourPath(tid))
         && email() in get(tourPath(tid)).data.get('orgs', [get(tourPath(tid)).data.get('org', '')]);
@@ -31,7 +39,8 @@ service cloud.firestore {
             && request.resource.data.get('org', null) == resource.data.get('org', null)
             && request.resource.data.get('split', null) == resource.data.get('split', null)
             && request.resource.data.get('approved', null) == resource.data.get('approved', null)
-            && request.resource.data.get('approvedAt', null) == resource.data.get('approvedAt', null));
+            && request.resource.data.get('approvedAt', null) == resource.data.get('approvedAt', null)
+            && request.resource.data.get('rates', null) == resource.data.get('rates', null));
     }
     match /scorers/{e} {
       allow read: if isAdmin() || (signed() && email() == e);
@@ -51,7 +60,8 @@ service cloud.firestore {
     }
     match /billing/{id} {
       allow read: if isAdmin() || isTourOrg(resource.data.tid);
-      allow create: if isAdmin() || (isTourOrg(request.resource.data.tid) && request.resource.data.paid == false && request.resource.data.received == 0);
+      allow create: if isAdmin() || (isTourOrg(request.resource.data.tid) && request.resource.data.paid == false
+        && request.resource.data.received == 0 && validOrgBill(id, request.resource.data));
       allow update: if isAdmin();
       allow delete: if isAdmin() || (isTourOrg(resource.data.tid) && resource.data.paid == false);
     }

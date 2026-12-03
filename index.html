@@ -59,8 +59,9 @@ h3{margin:0;font-size:17px}
 .adbig{background:var(--gold);color:#1A1A1A;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}.adbig small{font-weight:700;font-size:13px}
 .adpop{position:fixed;inset:0;background:rgba(5,15,40,.85);z-index:9;display:flex;flex-direction:column;justify-content:center;padding:24px;max-width:460px;margin:0 auto}
 .sc table{width:100%;border-collapse:collapse;font-size:15px}.sc th{font-size:13px;color:var(--soft);font-weight:600;text-align:right;padding:6px 0 4px 8px;border-bottom:1px solid #DDE3EF}.sc th:first-child,.sc td:first-child{text-align:left;padding-left:0}.sc td{text-align:right;padding:7px 0 7px 8px;border-bottom:1px solid #EEF1F7;vertical-align:top;white-space:nowrap}.sc td:first-child{white-space:normal}
-.tabs.sub{flex-wrap:wrap}.tabs.sub button{height:40px;font-size:14px;flex:1 1 auto;padding:0 12px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}.chips button{height:38px;padding:0 12px;border-radius:19px;border:0;background:var(--card);color:var(--white);font:inherit;font-size:14px;font-weight:600;cursor:pointer}.chips button.on{background:var(--gold);color:#1A1A1A}
+.tabs.sub{background:var(--card);border-radius:16px;padding:4px;gap:4px;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.tabs.sub::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.tabs.sub button{height:40px;font-size:15px;flex:1 0 auto;padding:0 14px;background:transparent;border-radius:12px}.tabs.sub button.on{background:#fff;color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:2px}.chips button{flex:0 0 auto;height:36px;padding:0 14px;border-radius:18px;border:1.5px solid #3A5A9C;background:transparent;color:var(--white);font:inherit;font-size:14px;font-weight:600;cursor:pointer}.chips button.on{background:var(--gold);border-color:var(--gold);color:#1A1A1A}
 .smallb{height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--btn);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}.smallb.red{background:var(--red)}.smallb.green{background:#2B7A3D}
 .pill{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px}.pill.ok{background:#D9F2E0;color:#1F5E2E}.pill.due{background:#FBE0DC;color:#8E2A1E}
 .gold{color:var(--gold);font-weight:700}.grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
@@ -68,6 +69,13 @@ h3{margin:0;font-size:17px}
 .announce{background:#fff;color:var(--ink);border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px}
 .foot{text-align:center;font-size:13px;color:var(--muted);padding:18px 0 6px;line-height:1.7}
 .sc td .tn{display:inline-flex}
+.wrap{gap:14px}.card{gap:12px;padding:16px}.list .it{padding:10px 0}.card h3{font-size:18px}
+.slotpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}.slotpick button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px;border-radius:12px;border:1.5px solid #3A5A9C;background:transparent;color:var(--white);font:inherit;cursor:pointer;text-align:left}.slotpick button b{font-size:15px}.slotpick button span{font-size:13px;line-height:1.2}.slotpick button small{font-size:12px;color:var(--muted)}.slotpick button.on{background:#fff;color:var(--ink);border-color:#fff}.slotpick button.on small{color:var(--soft)}
+.lbl{font-size:14px;color:var(--muted)}.checks{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow:auto;background:#102857;border-radius:12px;padding:10px}.ck{flex-direction:row;align-items:center;gap:8px;color:var(--white);font-size:15px}.ck input{width:20px;height:20px}
+.amt{background:#fff;color:var(--ink);border-radius:12px;padding:10px 14px;font-weight:800;font-size:16px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.ghostad{cursor:pointer;opacity:.92}
+select.tsel{background:#fff}
 select.tsel{height:46px;font-weight:700;font-size:16px}
 select.mini{height:32px;width:auto;font-size:13px;padding:0 6px;margin-left:4px}
 .mh{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:18px;margin:6px 0}
@@ -176,33 +184,59 @@ function scorecard(inn,k){
 
 
 /* ---------- जाहिराती आणि प्रायोजक ---------- */
-function adsOf(type,tid){const t=today();return ads.filter(a=>a.active&&a.type===type&&(!a.start||a.start<=t)&&(!a.end||a.end>=t)&&(!tid||!a.tid||a.tid==='all'||a.tid===tid))}
-function pickAd(type,tid){const l=adsOf(type,tid);return l.length?l[Math.floor(Date.now()/20000)%l.length]:null}
+const SLOTS={
+  A1:{n:'स्कोअर बॅनर',w:'लाइव्ह स्कोअरच्या खाली, सामना चालू असताना सतत',u:'सामना',own:'org'},
+  A2:{n:'ओव्हर-ब्रेक',w:'प्रत्येक ओव्हर संपल्यावर पुढची ओव्हर सुरू होईपर्यंत',u:'सामना',own:'org'},
+  A3:{n:'प्रायोजक ओव्हर',w:'ठरलेल्या ओव्हरभर "ही ओव्हर … तर्फे"',u:'ओव्हर',own:'org'},
+  A4:{n:'चौकार प्रायोजक',w:'प्रत्येक चौकारावर "हा चौकार … तर्फे"',u:'चौकार',own:'org'},
+  A5:{n:'षटकार प्रायोजक',w:'प्रत्येक षटकारावर "हा षटकार … तर्फे"',u:'षटकार',own:'org'},
+  P1:{n:'पूर्ण स्क्रीन',w:'दर 15 मिनिटांनी 15 सेकंद, सगळ्या प्रेक्षकांना',u:'दिवस',own:'parab'},
+  P2:{n:'घोषणा पट्टी',w:'प्रत्येक पानाच्या सर्वात वर, दिवसभर',u:'दिवस',own:'parab'},
+  P3:{n:'ॲप बॅनर',w:'आगामी, निकाल, पॉइंट्स, आकडेवारी पानांवर व सामना नसताना',u:'दिवस',own:'parab'}};
+const DRATES={A1:200,A2:150,A3:300,A4:30,A5:50},PRATES={P1:100,P2:50,P3:75};
+const KIND2CODE={over:'A3',four:'A4',six:'A5'};
+function codeOf(a){if(a.code)return a.code;const g=a.tid&&a.tid!=='all';return ({banner:g?'A1':'P3',break:g?'A2':'P3',popup:g?'A1':'P1',announce:g?'A1':'P2'})[a.type]||'P3'}
+function prates(){return Object.assign({},PRATES,cfg.rates||{})}
+function adsOf(code,tid,mid){const t=today();return ads.filter(a=>a.active&&codeOf(a)===code&&(!a.start||a.start<=t)&&(!a.end||a.end>=t)&&(SLOTS[code].own==='parab'||(a.tid===tid&&(!a.mids||!mid||a.mids.includes(mid)))))}
+function pickAd(code,tid,mid){const l=adsOf(code,tid,mid);return l.length?l[Math.floor(Date.now()/20000)%l.length]:null}
 function adBox(a,title){
-  if(!a)return `<div class="adbig"><small>${title}</small><div style="font-size:18px;font-weight:800">इथे तुमची जाहिरात!</div><div class="hint" style="color:#1A1A1A">जाहिरातीसाठी संपर्क: ${esc(cfg.phone)}</div></div>`;
+  if(!a)return `<div class="adbig ghostad" onclick="setSub('adv')"><small>${title}</small><div style="font-size:17px;font-weight:800">इथे तुमची जाहिरात!</div><div class="hint" style="color:#1A1A1A">दर आणि माहितीसाठी इथे दाबा</div></div>`;
   return `<div class="adbig"><small>${title}</small><div style="font-size:20px;font-weight:800">${esc(a.shop)}</div>${a.text?`<div>${esc(a.text)}</div>`:''}${a.phone?`<div class="hint" style="color:#1A1A1A">संपर्क: ${esc(a.phone)}</div>`:''}</div>`;
 }
-function spFor(mid,kind,over){return sponsors.find(s=>s.active!==false&&s.mid===mid&&s.kind===kind&&(kind!=='over'||+s.over===over))}
+function spFor(mid,kind,over){return sponsors.find(s=>s.active===true&&s.mid===mid&&s.kind===kind&&(kind!=='over'||+s.over===over))}
 
 /* ---------- प्रेक्षक ---------- */
 function vTour(){return ui.vT==='all'?null:tours.find(t=>t.id===ui.vT)}
 function inT(m){return ui.vT==='all'||m.tid===ui.vT}
 function renderViewer(){
-  const subs=[['live','लाइव्ह'],['up','आगामी'],['res','निकाल'],['pts','पॉइंट्स'],['stats','आकडेवारी']];
+  const subs=[['live','लाइव्ह'],['up','आगामी'],['res','निकाल'],['pts','पॉइंट्स'],['stats','आकडेवारी']];if(sub==='adv')return renderAdv();
   let h=`<select class="tsel" aria-label="टूर्नामेंट" onchange="ui.vT=this.value;ui.old=null;render()"><option value="all">सगळ्या टूर्नामेंट्स</option>${tours.map(t=>`<option value="${t.id}" ${t.id===ui.vT?'selected':''}>${esc(t.name)} ${t.year}</option>`).join('')}</select>
   <div class="tabs sub">${subs.map(s=>`<button class="${sub===s[0]?'on':''}" onclick="setSub('${s[0]}')">${s[1]}</button>`).join('')}</div>`;
-  if(adPop){const a=pickAd('popup');if(a)h+=`<div class="adpop">${adBox(a,'जाहिरात')}<button class="ghost" style="margin-top:8px" onclick="adPop=false;render()">बंद करा ✕</button></div>`}
+  if(adPop){const a=pickAd('P1');if(a)h+=`<div class="adpop">${adBox(a,'जाहिरात')}<button class="ghost" style="margin-top:8px" onclick="adPop=false;render()">बंद करा ✕</button></div>`}
   if(!fbOk)h+=`<div class="hint">सर्व्हरशी जोडणी होत आहे…</div>`;
-  const an=adsOf('announce',ui.vT==='all'?undefined:ui.vT);
+  const an=adsOf('P2');
   if(an.length)h+=`<div class="announce">📢 ${an.map(a=>esc(a.shop)+(a.text?': '+esc(a.text):'')).join(' · ')}</div>`;
-  return h+({live:renderLive,up:renderUp,res:renderRes,pts:renderPts,stats:renderStats})[sub]();
+  h+=({live:renderLive,up:renderUp,res:renderRes,pts:renderPts,stats:renderStats})[sub]();
+  if(sub!=='live')h+=adBox(pickAd('P3'),'जाहिरात');
+  return h;
+}
+function rateRows(codes,r){return codes.map(c=>`<tr><td style="text-align:left"><b>${c} · ${SLOTS[c].n}</b><div class="m" style="font-size:13px;white-space:normal">${SLOTS[c].w}</div></td><td><b>₹${r[c]}</b><div class="m" style="font-size:12px">प्रति ${SLOTS[c].u}</div></td></tr>`).join('')}
+function renderAdv(){
+  const t=vTour(),tr=t?Object.assign({},DRATES,t.rates||{}):DRATES;
+  return `<button class="ghost" onclick="setSub('live')">← लाइव्ह स्कोअर</button>
+  <div class="white"><b style="font-size:20px">📣 जाहिरात द्या</b><span class="m">हजारो क्रिकेटप्रेमींपर्यंत तुमचे दुकान पोहोचवा.</span></div>
+  <div class="white sc"><b style="font-size:17px">संपूर्ण ॲपमध्ये (परब एंटरप्रायझेस)</b><table><tbody>${rateRows(['P1','P2','P3'],prates())}</tbody></table></div>
+  <div class="white sc"><b style="font-size:17px">सामन्यात ${t?'· '+esc(t.name)+' '+t.year:'(टूर्नामेंटनुसार)'}</b><table><tbody>${rateRows(['A1','A2','A3','A4','A5'],tr)}</tbody></table>
+  <span class="m" style="font-size:13px">${t?'या टूर्नामेंटचे दर.':'वर टूर्नामेंट निवडली की तिचे नेमके दर दिसतील.'} चौकार/षटकार प्रायोजकांना आधी ॲडव्हान्स भरावा लागतो.</span></div>
+  <div class="card"><h3>जाहिरात कशी द्यायची</h3><div class="hint">1. सामन्यातील जाहिरातीसाठी त्या टूर्नामेंटच्या आयोजकाशी, संपूर्ण ॲपसाठी परब एंटरप्रायझेसशी संपर्क करा.<br>2. पैसे फक्त परब एंटरप्रायझेसच्या अधिकृत QR वर भरा.<br>3. पैसे पडताळल्यानंतर जाहिरात आपोआप सुरू होते.</div>
+  <div class="hint">संपर्क: <b>${esc(cfg.phone)}</b> · ${esc(cfg.email)}</div></div>`;
 }
 function empty(t,s){return `<div class="card"><h3>${t}</h3>${s?`<div class="hint">${s}</div>`:''}</div>`}
 function pickTourFirst(){return empty('वर टूर्नामेंट निवडा')+`<div class="card list">${tours.map(t=>`<div class="it" style="cursor:pointer" onclick="ui.vT='${t.id}';render()"><b>${esc(t.name)} ${t.year}</b><span class="gold">›</span></div>`).join('')||'<div class="hint">अजून टूर्नामेंट नाही</div>'}</div>`}
 function liveCard(){
   let h='';const inn=cur(),S=calc(inn),bt=team(inn.bat),bl=team(inn.bowl);
   const first=M.inn.length>1?calc(M.inn[0]):null;
-  if(M.status==='live'&&S.needBowler&&S.legal>0&&!S.done)h+=adBox(pickAd('break',M.tid),`ओव्हर ${S.legal/6} संपली · ओव्हर ब्रेक`);
+  if(M.status==='live'&&S.needBowler&&S.legal>0&&!S.done)h+=adBox(pickAd('A2',M.tid,M.id),`ओव्हर ${S.legal/6} संपली · ओव्हर ब्रेक`);
   if(S.last&&S.last.k==='ball'&&!S.last.out&&(S.last.r===6||S.last.r===4)&&M.status==='live'){
     const sp=spFor(M.id,S.last.r===6?'six':'four');
     h+=`<div class="flash">${S.last.r===6?'षटकार!':'चौकार!'}${sp?` · हा ${S.last.r===6?'षटकार':'चौकार'} ${esc(sp.shop)} तर्फे`:''}</div>`;
@@ -220,12 +254,12 @@ function liveCard(){
   const left=M.overs*6-S.legal;
   if(!inn.target&&S.legal>=6&&left>0)h+=`<span class="m" style="font-size:14px">याच रनरेटने खेळले तर सुमारे <b>${Math.round(S.runs+S.runs/S.legal*left)}</b> रन होतील</span>`;
   if(inn.target&&left>0&&inn.target>S.runs)h+=`<span class="m" style="font-size:14px">आवश्यक रनरेट <b>${((inn.target-S.runs)*6/left).toFixed(2)}</b> · सध्याचा ${rr(S.runs,S.legal)}</span>`;
-  h+='</div>'+adBox(pickAd('banner',M.tid),'जाहिरात');
+  h+='</div>'+adBox(pickAd('A1',M.tid,M.id),'जाहिरात');
   return h+matchCharts()+M.inn.map((i,k)=>scorecard(i,k)).join('');
 }
 function renderLive(){
   const ls=live.filter(m=>m.inn&&m.inn.length&&inT(m));let h='';
-  if(!ls.length)return empty('सध्या कोणताही सामना लाइव्ह नाही','सामना सुरू झाला की स्कोअर इथे आपोआप दिसेल. पुढचे सामने "आगामी" मध्ये बघा.')+adBox(pickAd('banner',ui.vT==='all'?undefined:ui.vT),'जाहिरात');
+  if(!ls.length)return empty('सध्या कोणताही सामना लाइव्ह नाही','सामना सुरू झाला की स्कोअर इथे आपोआप दिसेल. पुढचे सामने "आगामी" मध्ये बघा.')+adBox(pickAd('P3'),'जाहिरात');
   if(!ls.find(m=>m.id===liveSel))liveSel=ls[0].id;
   if(ls.length>1)h+=`<div class="chips">${ls.map(m=>`<button class="${m.id===liveSel?'on':''}" onclick="liveSel='${m.id}';render()">${esc(m.A.name)} vs ${esc(m.B.name)}</button>`).join('')}</div>`;
   if(window.FB&&window.FB.hit)window.FB.hit('match_'+liveSel);
@@ -469,7 +503,6 @@ function renderScoring(){
 
 /* ---------- आयोजक (प्रत्येक टूर्नामेंट स्वतंत्र) ---------- */
 const UPI='BHARATPE2O0P0I9E0A73867@unitype';
-const ADT={banner:'बॅनर (नेहमी)',break:'ओव्हर-ब्रेक',popup:'दर काही मिनिटांनी पूर्ण स्क्रीन',announce:'घोषणा'};
 const SPK={over:'प्रायोजक ओव्हर',four:'प्रत्येक चौकार',six:'प्रत्येक षटकार'};
 const EM=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 let fixtures=[], tBill=[], tSettle=null, tsec='teams', payItem=null;
@@ -478,6 +511,8 @@ const DSPLIT={org:40,parab:40,temple:10,gp:10};
 function splitOf(t){return Object.assign({},DSPLIT,t.split||{})}
 function splitInputs(sp){return `<div class="row"><label>आयोजक %<input id="x1" type="number" value="${sp.org}"></label><label>परब एंटरप्रायझेस %<input id="x2" type="number" value="${sp.parab}"></label></div>
   <div class="row"><label>मंदिर %<input id="x3" type="number" value="${sp.temple}"></label><label>ग्रामपंचायत %<input id="x4" type="number" value="${sp.gp}"></label></div>`}
+function rateInputs(r,codes,pre){return `<div class="rgrid">${codes.map(c=>`<label>${c} · ${SLOTS[c].n} <span class="m2">₹ प्रति ${SLOTS[c].u}</span><input id="${pre}${c}" type="number" value="${r[c]}"></label>`).join('')}</div>`}
+function readRates(codes,pre){const r={};for(const c of codes){const v=+val(pre+c);if(!(v>=0)){alertBox(c+' चा दर बरोबर टाका.');return null}r[c]=v}return r}
 function readSplit(){const sp={org:+val('x1')||0,parab:+val('x2')||0,temple:+val('x3')||0,gp:+val('x4')||0};
   if([sp.org,sp.parab,sp.temple,sp.gp].some(v=>v<0)||sp.org+sp.parab+sp.temple+sp.gp!==100){alertBox('टक्केवारीची बेरीज 100% हवी. सध्या: '+(sp.org+sp.parab+sp.temple+sp.gp)+'%');return null}return sp}
 function myTours(){return tours.filter(t=>orgsOf(t).includes(mail()))}
@@ -498,8 +533,8 @@ function addTour(){
   const n=val('tN'),o=emails(val('tOr')).slice(0,3);
   if(!n){alertBox('टूर्नामेंटचे नाव टाका.');return}
   if(!o.length||!o.every(e=>EM.test(e))){alertBox('किमान एका आयोजकाचा बरोबर Gmail टाका.');return}
-  const sp=readSplit();if(!sp)return;
-  const t={id:gid('t'),name:n,year:+val('tY')||new Date().getFullYear(),overs:+val('tO')||6,per:Math.max(2,+val('tP')||11),village:val('tV'),temple:'',gp:'',orgs:o,org:o[0],scorers:[],teams:[],split:sp,approved:true,approvedAt:Date.now(),created:Date.now()};
+  const sp=readSplit();if(!sp)return;const rates=readRates(['A1','A2','A3','A4','A5'],'r');if(!rates)return;
+  const t={id:gid('t'),name:n,year:+val('tY')||new Date().getFullYear(),overs:+val('tO')||6,per:Math.max(2,+val('tP')||11),village:val('tV'),temple:'',gp:'',orgs:o,org:o[0],scorers:[],teams:[],split:sp,rates,approved:true,approvedAt:Date.now(),created:Date.now()};
   window.FB.set('tournaments',t.id,t).then(()=>{tours.unshift(t);clr=true;alertBox('टूर्नामेंट बनली. आयोजक आता लॉगिन करून ती सांभाळू शकतो.');render()}).catch(err);
 }
 function saveTour(t){return window.FB.set('tournaments',t.id,JSON.parse(JSON.stringify(t)))}
@@ -516,8 +551,7 @@ function tSplit(t){
   return `<div class="card"><h3>उत्पन्नाची टक्केवारी (फक्त ॲडमिन)</h3>${splitInputs(sp)}<div class="hint">आयोजकाला ही टक्केवारी फक्त दिसते, बदलता येत नाही. ${t.approvedAt?'निश्चित: '+new Date(t.approvedAt).toLocaleDateString('mr-IN'):''}</div>
   <button class="big" onclick="saveSplit()">टक्केवारी निश्चित करा</button></div>`;
 }
-function saveSplit(){const t=curTour(),sp=readSplit();if(!sp)return;t.split=sp;t.approved=true;t.approvedAt=Date.now();saveTour(t).then(()=>alertBox('टक्केवारी निश्चित झाली.')).catch(err)
-}
+function saveSplit(){const t=curTour(),sp=readSplit();if(!sp)return;const r=readRates(['A1','A2','A3','A4','A5'],'r');if(!r)return;t.split=sp;t.rates=r;t.approved=true;t.approvedAt=Date.now();saveTour(t).then(()=>alertBox('टक्केवारी आणि दर निश्चित झाले.')).catch(err)}
 function tTeams(t){
   const teams=t.teams||[];
   return `<div class="card"><h3>संघ (${teams.length})</h3>${teams.map((x,i)=>`<div class="it"><span class="tn">${badge(x,22)}<b>${esc(x.name)}</b></span><button class="smallb red" onclick="delTeam(${i})">काढा</button></div><div class="hint" style="padding-bottom:6px">${esc(x.players||'खेळाडू भरलेले नाहीत')}</div>`).join('')}
@@ -566,41 +600,55 @@ function saveTemple(){const t=curTour();t.temple=val('pTm');t.gp=val('pTg');save
 /* जाहिराती आणि प्रायोजक: मागणी → QR पेमेंट → ॲडमिन पडताळणी → सुरू */
 function billFor(id,list){return (list||tBill).find(b=>b.id===id)||{}}
 function itemDue(b){
-  if(b.kind==='ad'||b.kind==='over')return b.amount||b.rate||0;
+  if(b.kind!=='four'&&b.kind!=='six')return b.amount!=null?b.amount:(b.rate||0);
   const s=sponsors.find(x=>x.id===b.id),m=s&&((A_.matches||[]).concat(fixtures)).find(x=>x.id===s.mid);let c=0;
   if(m)withMatch(m,()=>M.inn.forEach(i=>i.events.forEach(e=>{if(e.k==='ball'&&!e.out&&(e.t==='run'||e.t==='nb')&&e.r===(b.kind==='six'?6:4))c++})));
   return {c,amt:c*(b.rate||0)};
 }
 function dueAmt(b){const d=itemDue(b);return typeof d==='number'?d:d.amt}
-function firstPay(b){return b.kind==='four'||b.kind==='six'?(b.advance||0):(b.amount||b.rate||0)}
+function firstPay(b){return b.kind==='four'||b.kind==='six'?(b.advance||0):(b.amount!=null?b.amount:(b.rate||0))}
 function statusPill(b){const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id);return (b.paid||(it&&it.active))?'<span class="pill ok">🟢 पैसे मिळाले · सुरू</span>':'<span class="pill due">🟡 पैसे बाकी · प्रेक्षकांना दिसत नाही</span>'}
 function tAds(t){
   const my=ads.filter(a=>a.tid===t.id),sp=sponsors.filter(s=>s.tid===t.id),open=fixtures.filter(m=>m.status!=='done');
-  let h=`<div class="hint">नोंद केलेली जाहिरात परब एंटरप्रायझेसच्या QR वर पैसे भरल्यावर आणि ॲडमिनने पडताळल्यावरच प्रेक्षकांना दिसते.</div>
-  <div class="card list"><h3>जाहिराती (${my.length})</h3>${my.map(a=>{const b=billFor(a.id);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(a.shop)}</b> · ₹${firstPay(b)}<div class="hint">${ADT[a.type]} · ${esc(a.text||'')}</div>${statusPill(b)}</span>${b.paid?'':`<span style="display:flex;gap:6px"><button class="smallb green" onclick="showPay('${a.id}')">QR ने भरा</button><button class="smallb red" onclick="delReq('ads','${a.id}')">✕</button></span>`}</div>`}).join('')||'<div class="hint">अजून नाही</div>'}</div>
-  <div class="card"><h3>जाहिरातीची नोंद</h3><label>दुकानाचे नाव<input id="aS"></label><label>मजकूर / ऑफर<input id="aT"></label><label>दुकानाचा फोन<input id="aP" type="tel"></label>
-  <div class="row"><label>प्रकार<select id="aY">${Object.keys(ADT).map(k=>`<option value="${k}">${ADT[k]}</option>`).join('')}</select></label><label>रक्कम ₹<input id="aR" type="number" value="50"></label></div>
-  <div class="row"><label>सुरू<input id="a1" type="date" value="${today()}"></label><label>शेवट<input id="a2" type="date"></label></div>
-  <button class="big" onclick="addAd('${t.id}')">नोंद करा</button></div>
-  <div class="card list"><h3>प्रायोजक (${sp.length})</h3>${sp.map(s=>{const b=billFor(s.id),m=fixtures.find(x=>x.id===s.mid);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(s.shop)}</b> · ${SPK[s.kind]}${s.kind==='over'?' क्र. '+s.over:''}<div class="hint">${m?esc(m.A.name+' vs '+m.B.name):''} · ${s.kind==='over'?'₹'+(b.rate||0):'₹'+(b.rate||0)+' प्रत्येकी, ॲडव्हान्स ₹'+(b.advance||0)}</div>${statusPill(b)}</span>${b.paid?'':`<span style="display:flex;gap:6px"><button class="smallb green" onclick="showPay('${s.id}')">QR ने भरा</button><button class="smallb red" onclick="delReq('sponsors','${s.id}')">✕</button></span>`}</div>`}).join('')||'<div class="hint">अजून नाही</div>'}</div>`;
-  if(!open.length)return h+`<div class="hint">प्रायोजक जोडण्यासाठी आधी "सामने" मध्ये सामना जोडा.</div>`;
-  return h+`<div class="card"><h3>प्रायोजकाची नोंद</h3><label>सामना<select id="sM">${open.map(m=>`<option value="${m.id}">${esc(m.A.name)} vs ${esc(m.B.name)}</option>`).join('')}</select></label>
-  <div class="row"><label>प्रकार<select id="sK" onchange="render()">${Object.keys(SPK).map(k=>`<option value="${k}">${SPK[k]}</option>`).join('')}</select></label><label>ओव्हर क्र.<input id="sO" type="number" value="1"></label></div>
-  <label>दुकानाचे नाव<input id="sS"></label>
-  <div class="row"><label>दर ₹ (ओव्हर: एकूण · चौकार/षटकार: प्रत्येकी)<input id="sR" type="number" value="300"></label><label>ॲडव्हान्स ₹ (फक्त चौकार/षटकार)<input id="sA" type="number" value="200"></label></div>
-  <button class="big" onclick="addSp('${t.id}')">नोंद करा</button></div>`;
+  const r=t.rates,code=ui.slot||'A1';
+  const line=(id,shop,sub)=>{const b=billFor(id);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(shop)}</b> · ₹${firstPay(b)}<div class="hint">${sub}</div>${statusPill(b)}</span>${b.paid?'':`<span style="display:flex;gap:6px"><button class="smallb green" onclick="showPay('${id}')">QR ने भरा</button><button class="smallb red" onclick="delReq('${ads.find(a=>a.id===id)?'ads':'sponsors'}','${id}')">✕</button></span>`}</div>`};
+  let h=`<div class="card list"><h3>नोंदलेल्या जाहिराती (${my.length+sp.length})</h3>${my.map(a=>line(a.id,a.shop,`${codeOf(a)} · ${SLOTS[codeOf(a)].n}${a.mids?' · '+a.mids.length+' सामने':''}`)).join('')}${sp.map(s=>{const m=fixtures.find(x=>x.id===s.mid);return line(s.id,s.shop,`${KIND2CODE[s.kind]} · ${SLOTS[KIND2CODE[s.kind]].n}${s.kind==='over'?' क्र. '+s.over:''} · ${m?esc(m.A.name+' vs '+m.B.name):''}`)}).join('')||'<div class="hint">अजून नाही</div>'}</div>`;
+  if(!r)return h+empty('दर अजून ठरलेले नाहीत','परब एंटरप्रायझेसने या टूर्नामेंटचे दरपत्रक निश्चित केल्यावर जाहिराती नोंदवता येतील.');
+  if(!open.length)return h+empty('आधी सामने जोडा','जाहिरात कोणत्या सामन्यात दाखवायची ते निवडण्यासाठी "सामने" मध्ये सामना जोडा.');
+  h+=`<div class="card"><h3>नवीन जाहिरात</h3><div class="slotpick">${['A1','A2','A3','A4','A5'].map(c=>`<button class="${c===code?'on':''}" onclick="ui.slot='${c}';render()"><b>${c}</b><span>${SLOTS[c].n}</span><small>₹${r[c]}/${SLOTS[c].u}</small></button>`).join('')}</div>
+  <div class="hint">${SLOTS[code].w}</div><label>दुकानाचे नाव<input id="aS"></label>`;
+  if(code==='A1'||code==='A2')h+=`<label>मजकूर / ऑफर<input id="aT"></label><label>दुकानाचा फोन<input id="aP" type="tel"></label>
+    <div class="lbl">कोणत्या सामन्यांमध्ये?</div><div class="checks">${open.map(m=>`<label class="ck"><input type="checkbox" class="mck" value="${m.id}" onchange="updAmt(${r[code]})"> ${esc(m.A.name)} vs ${esc(m.B.name)}${m.date?' · '+esc(fmtDate(m.date)):''}</label>`).join('')}</div>
+    <div class="amt" id="amtBox">0 सामने × ₹${r[code]} = ₹0</div>`;
+  else{h+=`<label>सामना<select id="sM">${open.map(m=>`<option value="${m.id}">${esc(m.A.name)} vs ${esc(m.B.name)}</option>`).join('')}</select></label>`;
+    if(code==='A3')h+=`<label>ओव्हर क्रमांक<input id="sO" type="number" value="1" min="1" max="${t.overs}"></label><div class="amt">रक्कम: ₹${r.A3}</div>`;
+    else h+=`<label>ॲडव्हान्स ₹ (आधी भरायचा)<input id="sA" type="number" value="200"></label><div class="amt">₹${r[code]} प्रति ${SLOTS[code].u} · सामन्यानंतर हिशोब</div>`;}
+  return h+`<button class="big" onclick="addSlot('${t.id}')">नोंद करा</button></div>`;
 }
-function addAd(tid){
-  const shop=val('aS');if(!shop){alertBox('दुकानाचे नाव टाका.');return}
-  const amount=+val('aR')||0,a={id:gid('a'),shop,text:val('aT'),phone:val('aP'),type:val('aY'),tid,start:val('a1'),end:val('a2'),active:false,created:Date.now()};
-  window.FB.set('ads',a.id,a).then(()=>window.FB.set('billing',a.id,{id:a.id,tid,kind:'ad',amount,received:0,paid:false,created:Date.now()})).then(()=>{clr=true;tid==='all'?loadAdmin():loadTourData(tid)}).catch(err);
-}
-function addSp(tid){
-  const shop=val('sS'),mid=val('sM');if(!shop||!mid){alertBox('सामना आणि दुकान निवडा.');return}
-  const kind=val('sK'),s={id:gid('s'),mid,tid,kind,over:+val('sO')||1,shop,active:false,created:Date.now()};
-  const b={id:s.id,tid,kind,rate:+val('sR')||0,advance:kind==='over'?0:(+val('sA')||0),received:0,paid:false,created:Date.now()};
+function updAmt(rate){const n=document.querySelectorAll('.mck:checked').length,b=document.getElementById('amtBox');if(b)b.textContent=`${n} सामने × ₹${rate} = ₹${n*rate}`}
+function addSlot(tid){
+  const t=tours.find(x=>x.id===tid),code=ui.slot||'A1',shop=val('aS'),r=t.rates;if(!shop){alertBox('दुकानाचे नाव टाका.');return}
+  if(code==='A1'||code==='A2'){
+    const mids=[...document.querySelectorAll('.mck:checked')].map(x=>x.value);if(!mids.length){alertBox('किमान एक सामना निवडा.');return}
+    const a={id:gid('a'),code,shop,text:val('aT'),phone:val('aP'),tid,mids,start:'',end:'',active:false,created:Date.now()};
+    const b={id:a.id,tid,kind:'ad',code,qty:mids.length,rate:r[code],amount:r[code]*mids.length,received:0,paid:false,created:Date.now()};
+    return window.FB.set('ads',a.id,a).then(()=>window.FB.set('billing',a.id,b)).then(()=>{clr=true;loadTourData(tid)}).catch(err);
+  }
+  const kind={A3:'over',A4:'four',A5:'six'}[code],mid=val('sM'),over=+val('sO')||1;
+  if(code==='A3'&&(over<1||over>t.overs)){alertBox('ओव्हर क्रमांक 1 ते '+t.overs+' मध्ये हवा.');return}
+  const s={id:gid('s'),mid,tid,kind,code,over,shop,active:false,created:Date.now()};
+  const b={id:s.id,tid,kind,code,rate:r[code],advance:code==='A3'?0:(+val('sA')||0),received:0,paid:false,created:Date.now()};
+  if(code==='A3')b.amount=r.A3;
   window.FB.set('sponsors',s.id,s).then(()=>window.FB.set('billing',s.id,b)).then(()=>{clr=true;loadTourData(tid)}).catch(err);
 }
+function addAd(){
+  const code=ui.pslot||'P1',shop=val('aS'),days=Math.max(1,+val('aD')||1),start=val('a1')||today(),r=prates();
+  if(!shop){alertBox('दुकानाचे नाव टाका.');return}
+  const e=new Date(start);e.setDate(e.getDate()+days-1);const end=e.toISOString().slice(0,10);
+  const a={id:gid('a'),code,shop,text:val('aT'),phone:val('aP'),tid:'all',start,end,active:false,created:Date.now()};
+  window.FB.set('ads',a.id,a).then(()=>window.FB.set('billing',a.id,{id:a.id,tid:'all',kind:'ad',code,qty:days,rate:r[code],amount:r[code]*days,received:0,paid:false,created:Date.now()})).then(()=>{clr=true;loadAdmin()}).catch(err);
+}
+
 function delReq(coll,id){window.FB.del(coll,id).then(()=>window.FB.del('billing',id)).then(()=>{tBill=tBill.filter(b=>b.id!==id);role.admin&&loadAdmin();render()}).catch(err)}
 function showPay(id){payItem=id;render()}
 function payBox(){
@@ -629,7 +677,8 @@ function settleCard(t,list,settle){
 function doSettle(tid){const s={at:Date.now(),note:val('stN')};window.FB.set('settle',tid,s).then(()=>{tSettle=s;render()}).catch(err)}
 function billLine(b){
   const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id)||{},d=itemDue(b);
-  let info=b.kind==='ad'?'जाहिरात':SPK[b.kind];
+  const code=b.code||KIND2CODE[b.kind]||codeOf(it),own=SLOTS[code]&&SLOTS[code].own==='parab';
+  let info=`${code} · ${SLOTS[code]?SLOTS[code].n:''}${b.qty?` · ${b.qty} ${SLOTS[code].u} × ₹${b.rate}`:''} · ${own?'100% परब':'वाटणी'}`;
   if(typeof d!=='number')info+=` · ${d.c} × ₹${b.rate} = ₹${d.amt} · ॲडव्हान्स ₹${b.advance||0}`;
   const due=dueAmt(b),bal=due-(b.received||0);
   let act='';
@@ -662,8 +711,9 @@ function adminTours(){
   <div class="row"><label>वर्ष<input id="tY" type="number" value="${new Date().getFullYear()}"></label><label>ओव्हर्स<select id="tO">${[5,6,7,8,10,12].map(o=>`<option ${o===6?'selected':''}>${o}</option>`).join('')}</select></label><label>खेळाडू/संघ<input id="tP" type="number" value="11"></label></div>
   <label>गाव / मैदान<input id="tV"></label>
   <label>आयोजकांचे Gmail (1–3, स्वल्पविरामाने)<input id="tOr" placeholder="ayojak@gmail.com"></label>
-  <h3 style="margin-top:6px">उत्पन्नाची टक्केवारी</h3>${splitInputs(DSPLIT)}
-  <div class="hint">बेरीज 100% हवी. संघ, सामने, स्कोअरर, मंदिर व ग्रामपंचायतीची नावे आयोजक स्वतः भरेल.</div>
+  <h3 style="margin-top:8px">उत्पन्नाची टक्केवारी</h3>${splitInputs(DSPLIT)}
+  <h3 style="margin-top:8px">जाहिरातींचे दरपत्रक</h3>${rateInputs(DRATES,['A1','A2','A3','A4','A5'],'r')}
+  <div class="hint">टक्केवारीची बेरीज 100% हवी. संघ, सामने, स्कोअरर, मंदिर व ग्रामपंचायतीची नावे आयोजक स्वतः भरेल.</div>
   <button class="big" onclick="addTour()">टक्केवारी निश्चित करा आणि टूर्नामेंट बनवा</button></div>`;
 }
 function openATour(id){ui.atour=id;window.FB.q('matches',[['tid','==',id]]).then(l=>{fixtures=l;render()}).catch(()=>{});render()}
@@ -673,21 +723,24 @@ function adminTour(t){
   <div class="white"><b style="font-size:20px">${esc(t.name)} ${t.year}</b><span class="m">${esc(t.village||'')} · ${(t.teams||[]).length} संघ · ${(t.scorers||[]).length} स्कोअरर</span></div>
   <div class="card"><h3>आयोजक</h3>${orgs.map(e=>`<div class="it"><span>${esc(e)}</span>${orgs.length>1?`<button class="smallb red" onclick="delOrg('${esc(e)}')">काढा</button>`:''}</div>`).join('')}
   <label>नवीन आयोजक Gmail<input id="pOr" type="email"></label><button class="big" onclick="addOrg()">आयोजक जोडा</button></div>
-  <div class="card"><h3>उत्पन्नाची टक्केवारी</h3>${splitInputs(sp)}<button class="big" onclick="saveSplit()">टक्केवारी निश्चित करा</button></div>`+settleCard(t,bl,(A_.settle||[]).find(s=>s._id===t.id));
+  <div class="card"><h3>उत्पन्नाची टक्केवारी</h3>${splitInputs(sp)}<h3 style="margin-top:8px">जाहिरातींचे दरपत्रक</h3>${rateInputs(Object.assign({},DRATES,t.rates||{}),['A1','A2','A3','A4','A5'],'r')}${t.rates?'':'<div class="hint" style="color:var(--gold)">या टूर्नामेंटचे दर अजून निश्चित नाहीत. सेव्ह केल्यावरच आयोजक जाहिराती नोंदवू शकेल.</div>'}<button class="big" onclick="saveSplit()">टक्केवारी आणि दर निश्चित करा</button></div>`+settleCard(t,bl,(A_.settle||[]).find(s=>s._id===t.id));
 }
 
 
 
 function adminAds(){
-  const my=ads.filter(a=>!a.tid||a.tid==='all');
-  return `<div class="hint">या जाहिराती सगळ्या टूर्नामेंट्समध्ये दिसतात. यांचे उत्पन्न 100% परब एंटरप्रायझेसचे.</div>
-  <div class="card list"><h3>परब जाहिराती (${my.length})</h3>${my.map(a=>{const b=billFor(a.id,A_.billing);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(a.shop)}</b> · ₹${b.amount||0}<div class="hint">${ADT[a.type]} · ${esc(a.text||'')} · ${a.start||''}→${a.end||''}</div>${statusPill(b)}</span>
-  <span style="display:flex;gap:6px">${b.paid?`<button class="smallb" onclick="togAd('${a.id}')">${a.active?'बंद करा':'चालू करा'}</button>`:`<button class="smallb green" onclick="markPaid('${a.id}')">₹${b.amount||0} मिळाले → सुरू</button>`}<button class="smallb red" onclick="delReq('ads','${a.id}')">✕</button></span></div>`}).join('')||'<div class="hint">अजून नाही</div>'}</div>
-  <div class="card"><h3>नवीन जाहिरात</h3><label>दुकानाचे नाव<input id="aS"></label><label>मजकूर / ऑफर<input id="aT"></label><label>फोन<input id="aP" type="tel"></label>
-  <div class="row"><label>प्रकार<select id="aY">${Object.keys(ADT).map(k=>`<option value="${k}">${ADT[k]}</option>`).join('')}</select></label><label>रक्कम ₹<input id="aR" type="number" value="50"></label></div>
-  <div class="row"><label>सुरू<input id="a1" type="date" value="${today()}"></label><label>शेवट<input id="a2" type="date"></label></div>
-  <button class="big" onclick="addAd('all')">जाहिरात जोडा</button></div>`;
+  const my=ads.filter(a=>!a.tid||a.tid==='all'),r=prates(),code=ui.pslot||'P1';
+  return `<div class="card list"><h3>परब जाहिराती (${my.length})</h3>${my.map(a=>{const b=billFor(a.id,A_.billing);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(a.shop)}</b> · ₹${firstPay(b)}<div class="hint">${codeOf(a)} · ${SLOTS[codeOf(a)].n} · ${a.start||''} → ${a.end||''}</div>${statusPill(b)}</span>
+  <span style="display:flex;gap:6px">${b.paid?`<button class="smallb" onclick="togAd('${a.id}')">${a.active?'थांबवा':'सुरू करा'}</button>`:`<button class="smallb green" onclick="markPaid('${a.id}')">₹${firstPay(b)} मिळाले → सुरू</button>`}<button class="smallb red" onclick="delReq('ads','${a.id}')">✕</button></span></div>`}).join('')||'<div class="hint">अजून नाही</div>'}</div>
+  <div class="card"><h3>नवीन परब जाहिरात</h3><div class="slotpick">${['P1','P2','P3'].map(c=>`<button class="${c===code?'on':''}" onclick="ui.pslot='${c}';render()"><b>${c}</b><span>${SLOTS[c].n}</span><small>₹${r[c]}/${SLOTS[c].u}</small></button>`).join('')}</div>
+  <div class="hint">${SLOTS[code].w}</div>
+  <label>दुकानाचे नाव<input id="aS"></label><label>${code==='P2'?'घोषणेचा मजकूर (1 ओळ)':'मजकूर / ऑफर'}<input id="aT"></label>${code==='P2'?'':'<label>फोन<input id="aP" type="tel"></label>'}
+  <div class="row"><label>सुरू<input id="a1" type="date" value="${today()}"></label><label>किती दिवस<input id="aD" type="number" value="1" min="1" oninput="document.getElementById('pAmt').textContent=(this.value||0)+' दिवस × ₹${r[code]} = ₹'+((this.value||0)*${r[code]})"></label></div>
+  <div class="amt" id="pAmt">1 दिवस × ₹${r[code]} = ₹${r[code]}</div>
+  <button class="big" onclick="addAd()">जाहिरात जोडा</button></div>
+  <div class="card"><h3>परब दरपत्रक</h3>${rateInputs(r,['P1','P2','P3'],'q')}<button class="ghost" onclick="savePRates()">दर सेव्ह करा</button></div>`;
 }
+function savePRates(){const r=readRates(['P1','P2','P3'],'q');if(!r)return;window.FB.set('config','app',Object.assign({},cfg,{rates:r})).then(()=>{cfg.rates=r;alertBox('दर सेव्ह झाले.');render()}).catch(err)}
 function togAd(id){const a=ads.find(x=>x.id===id);window.FB.set('ads',id,{active:!a.active},true).catch(err)}
 function billRows(){return (A_.billing||[]).map(b=>{const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id)||{};return {b,name:it.shop||'(हटवलेली नोंद)',amt:dueAmt(b),rec:b.received||0}})}
 function adminBill(){
@@ -729,7 +782,7 @@ function renderManage(){
   if(secs.length>1&&!scoring)h+=`<div class="tabs sub">${secs.map(x=>`<button class="${sec===x[0]?'on':''}" onclick="setSec('${x[0]}')">${x[1]}</button>`).join('')}</div>`;
   return h+(sec==='score'?renderScoring():sec==='org'?renderOrg():renderAdmin());
 }
-function footer(){return `<div class="foot">परब एंटरप्रायझेसची सेवा · संपर्क: ${esc(cfg.phone)} · ${esc(cfg.email)}<br><a href="privacy.html" class="gold">गोपनीयता धोरण</a></div>`}
+function footer(){return `<div class="foot"><a href="#" class="gold" onclick="event.preventDefault();tab='l';setSub('adv')">📣 जाहिरात द्या</a> · <a href="privacy.html" class="gold">गोपनीयता धोरण</a><br>परब एंटरप्रायझेसची सेवा · ${esc(cfg.phone)} · ${esc(cfg.email)}</div>`}
 function render(){
   document.getElementById('tS').classList.toggle('on',tab==='s');document.getElementById('tL').classList.toggle('on',tab==='l');
   const keep=(tab==='s'&&!clr)?[...document.querySelectorAll('#app input,#app select')].reduce((o,e)=>{if(e.id)o[e.id]=e.value;return o},{}):{};
@@ -745,7 +798,7 @@ function loadPublic(){
 function loadTours(){return window.FB.q('tournaments').then(l=>{tours=l.sort((a,b)=>b.created-a.created);render()}).catch(()=>{})}
 function loadMine(){if(window.FB&&user)window.FB.q('matches',[['scorer','==',mail()]]).then(l=>{mine=l.sort((a,b)=>(a.date||'').localeCompare(b.date||''));render()}).catch(()=>{})}
 let popT=null;
-function restartPop(){clearInterval(popT);popT=setInterval(()=>{if(tab==='l'&&pickAd('popup')){adPop=true;render();setTimeout(()=>{if(adPop){adPop=false;render()}},15000)}},Math.max(5,cfg.popupMin)*60000)}
+function restartPop(){clearInterval(popT);popT=setInterval(()=>{if(tab==='l'&&pickAd('P1')){adPop=true;render();setTimeout(()=>{if(adPop){adPop=false;render()}},15000)}},Math.max(5,cfg.popupMin)*60000)}
 window.onFBReady=function(){fbOk=true;loadPublic();loadTours();render()};
 window.onUser=async function(u){
   user=u;role={admin:false,org:false,scorer:false};mine=[];
