@@ -28,7 +28,10 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
         || (isTourOrg(id) && request.resource.data.get('orgs', null) == resource.data.get('orgs', null)
-            && request.resource.data.get('org', null) == resource.data.get('org', null));
+            && request.resource.data.get('org', null) == resource.data.get('org', null)
+            && request.resource.data.get('split', null) == resource.data.get('split', null)
+            && request.resource.data.get('approved', null) == resource.data.get('approved', null)
+            && request.resource.data.get('approvedAt', null) == resource.data.get('approvedAt', null));
     }
     match /scorers/{e} {
       allow read: if isAdmin() || (signed() && email() == e);
