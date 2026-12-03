@@ -4,25 +4,31 @@ service cloud.firestore {
     function signed() { return request.auth != null && request.auth.token.email_verified == true; }
     function email() { return request.auth.token.email.lower(); }
     function isAdmin() { return signed() && email() == 'support.parabenterprises@gmail.com'; }
-    function isOrg() { return signed() && exists(/databases/$(db)/documents/organizers/$(email())); }
     function isScorer() { return signed() && exists(/databases/$(db)/documents/scorers/$(email())); }
+    function tourPath(tid) { return /databases/$(db)/documents/tournaments/$(tid); }
+    function isTourOrg(tid) {
+      return signed() && tid is string && tid != 'all' && exists(tourPath(tid))
+        && email() in get(tourPath(tid)).data.get('orgs', [get(tourPath(tid)).data.get('org', '')]);
+    }
 
     match /matches/{id} {
       allow read: if true;
-      allow create: if isAdmin() || ((isOrg() || isScorer()) && request.resource.data.org == email());
+      allow create: if isAdmin()
+        || (request.resource.data.tid != null && isTourOrg(request.resource.data.tid))
+        || (request.resource.data.tid == null && isScorer() && request.resource.data.org == email());
       allow update: if isAdmin()
-        || (isOrg() && resource.data.org == email() && request.resource.data.org == email())
-        || (signed() && resource.data.scorer == email() && request.resource.data.scorer == email() && request.resource.data.org == resource.data.org);
-      allow delete: if isAdmin() || (isOrg() && resource.data.org == email() && resource.data.status == 'scheduled');
+        || (resource.data.tid != null && isTourOrg(resource.data.tid) && request.resource.data.tid == resource.data.tid)
+        || (signed() && resource.data.scorer == email() && request.resource.data.scorer == email()
+            && request.resource.data.tid == resource.data.tid && request.resource.data.org == resource.data.org);
+      allow delete: if isAdmin()
+        || (resource.data.tid != null && isTourOrg(resource.data.tid) && resource.data.status == 'scheduled');
     }
     match /tournaments/{id} {
       allow read: if true;
-      allow create: if isAdmin() || (isOrg() && request.resource.data.org == email());
-      allow update, delete: if isAdmin() || (isOrg() && resource.data.org == email());
-    }
-    match /organizers/{e} {
-      allow read: if isAdmin() || (signed() && email() == e);
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+        || (isTourOrg(id) && request.resource.data.get('orgs', null) == resource.data.get('orgs', null)
+            && request.resource.data.get('org', null) == resource.data.get('org', null));
     }
     match /scorers/{e} {
       allow read: if isAdmin() || (signed() && email() == e);
@@ -30,14 +36,25 @@ service cloud.firestore {
     }
     match /ads/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isAdmin() || (isTourOrg(request.resource.data.tid) && request.resource.data.active == false);
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isTourOrg(resource.data.tid) && resource.data.active == false);
     }
     match /sponsors/{id} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow create: if isAdmin() || (isTourOrg(request.resource.data.tid) && request.resource.data.active == false);
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isTourOrg(resource.data.tid) && resource.data.active == false);
     }
     match /billing/{id} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin() || isTourOrg(resource.data.tid);
+      allow create: if isAdmin() || (isTourOrg(request.resource.data.tid) && request.resource.data.paid == false && request.resource.data.received == 0);
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (isTourOrg(resource.data.tid) && resource.data.paid == false);
+    }
+    match /settle/{tid} {
+      allow read: if isAdmin() || isTourOrg(tid);
+      allow write: if isAdmin();
     }
     match /stats/{id} {
       allow read: if isAdmin();

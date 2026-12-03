@@ -68,6 +68,7 @@ h3{margin:0;font-size:17px}
 .announce{background:#fff;color:var(--ink);border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px}
 .foot{text-align:center;font-size:13px;color:var(--muted);padding:18px 0 6px;line-height:1.7}
 .sc td .tn{display:inline-flex}
+select.mini{height:32px;width:auto;font-size:13px;padding:0 6px;margin-left:4px}
 .mh{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:18px;margin:6px 0}
 .mhc{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%;position:relative;min-width:0}
 .mhb{flex:1;border-radius:4px 4px 0 0;position:relative;min-height:0}
@@ -180,7 +181,7 @@ function adBox(a,title){
   if(!a)return `<div class="adbig"><small>${title}</small><div style="font-size:18px;font-weight:800">इथे तुमची जाहिरात!</div><div class="hint" style="color:#1A1A1A">जाहिरातीसाठी संपर्क: ${esc(cfg.phone)}</div></div>`;
   return `<div class="adbig"><small>${title}</small><div style="font-size:20px;font-weight:800">${esc(a.shop)}</div>${a.text?`<div>${esc(a.text)}</div>`:''}${a.phone?`<div class="hint" style="color:#1A1A1A">संपर्क: ${esc(a.phone)}</div>`:''}</div>`;
 }
-function spFor(mid,kind,over){return sponsors.find(s=>s.mid===mid&&s.kind===kind&&(kind!=='over'||+s.over===over))}
+function spFor(mid,kind,over){return sponsors.find(s=>s.active!==false&&s.mid===mid&&s.kind===kind&&(kind!=='over'||+s.over===over))}
 
 /* ---------- प्रेक्षक ---------- */
 function renderViewer(){
@@ -338,7 +339,7 @@ function adminStats(){
   const mv=st.filter(s=>s._id.startsWith('match_')).sort((a,b)=>b.n-a.n).slice(0,8);
   h+=`<div class="white"><b style="font-size:17px">सर्वाधिक पाहिलेले सामने</b>${mv.map(s=>{const m=A_.matches.find(x=>'match_'+x.id===s._id);return `<div style="display:flex;justify-content:space-between;font-size:15px"><span>${m?esc(m.A.name+' vs '+m.B.name):'(हटवलेला सामना)'}</span><b>${s.n} फोन</b></div>`}).join('')||'<span class="m">अजून नोंद नाही</span>'}</div>`;
   const r=billRows(),byM={},byT={};let ad=0,sp=0;
-  r.forEach(x=>{const mo=new Date(x.b.created||Date.now()).toLocaleDateString('mr-IN',{month:'short',year:'numeric'});(byM[mo]=byM[mo]||{t:0,g:0});byM[mo].t+=x.amt;if(x.b.paid)byM[mo].g+=x.amt;
+  r.forEach(x=>{const mo=new Date(x.b.created||Date.now()).toLocaleDateString('mr-IN',{month:'short',year:'numeric'});(byM[mo]=byM[mo]||{t:0,g:0});byM[mo].t+=x.amt;byM[mo].g+=x.rec;
     let tid=null;if(x.b.kind==='ad'){const a=ads.find(y=>y.id===x.b.id);tid=a&&a.tid}else{const s=sponsors.find(y=>y.id===x.b.id),m=s&&A_.matches.find(y=>y.id===s.mid);tid=m&&m.tid}
     const tn=tid&&tid!=='all'?((tours.find(t=>t.id===tid)||{}).name||'इतर'):'सगळ्या टूर्नामेंट्स / इतर';byT[tn]=(byT[tn]||0)+x.amt;if(x.b.kind==='ad')ad+=x.amt;else sp+=x.amt});
   h+=`<div class="white sc"><b style="font-size:17px">उत्पन्न: महिन्यानुसार</b><table><thead><tr><th>महिना</th><th>एकूण</th><th>मिळाले</th><th>बाकी</th></tr></thead><tbody>${Object.keys(byM).map(k=>`<tr><td>${k}</td><td>₹${byM[k].t}</td><td>₹${byM[k].g}</td><td>₹${byM[k].t-byM[k].g}</td></tr>`).join('')||'<tr><td>अजून नोंद नाही</td></tr>'}</tbody></table></div>`;
@@ -468,44 +469,56 @@ function renderScoring(){
   return ui.free?renderSetup():renderMyMatches();
 }
 
-/* ---------- आयोजक ---------- */
-function myTours(){return role.admin?tours:tours.filter(t=>t.org===mail())}
+/* ---------- आयोजक (प्रत्येक टूर्नामेंट स्वतंत्र) ---------- */
+const UPI='BHARATPE2O0P0I9E0A73867@unitype';
+const ADT={banner:'बॅनर (नेहमी)',break:'ओव्हर-ब्रेक',popup:'दर काही मिनिटांनी पूर्ण स्क्रीन',announce:'घोषणा'};
+const SPK={over:'प्रायोजक ओव्हर',four:'प्रत्येक चौकार',six:'प्रत्येक षटकार'};
+const EM=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+let fixtures=[], tBill=[], tSettle=null, tsec='teams', payItem=null;
+function orgsOf(t){return t.orgs||(t.org?[t.org]:[])}
+function myTours(){return role.admin?tours:tours.filter(t=>orgsOf(t).includes(mail()))}
+function curTour(){return tours.find(x=>x.id===ui.tour)}
+function emails(s){return s.split(/[\s,]+/).map(x=>x.trim().toLowerCase()).filter(Boolean)}
 function renderOrg(){
-  const t=tours.find(x=>x.id===ui.tour);
-  if(t)return renderTour(t);
-  let h=`<div class="card"><h3>माझ्या टूर्नामेंट्स</h3>${myTours().map(x=>`<div class="it" style="cursor:pointer" onclick="openTour('${x.id}')"><span><b>${esc(x.name)} ${x.year}</b><div class="hint">${esc(x.village||'')} · ${x.overs} ओव्हर्स · ${(x.teams||[]).length} संघ</div></span><span class="gold">›</span></div>`).join('')||'<div class="hint">अजून टूर्नामेंट नाही.</div>'}</div>
-  <div class="card"><h3>नवीन टूर्नामेंट</h3><label>नाव<input id="tN" placeholder="उदा. अणसुरे प्रीमियर लीग"></label>
+  const t=curTour();if(t)return renderTour(t);
+  let h=`<div class="card"><h3>${role.admin?'सगळ्या टूर्नामेंट्स':'माझ्या टूर्नामेंट्स'}</h3>${myTours().map(x=>`<div class="it" style="cursor:pointer" onclick="openTour('${x.id}')"><span><b>${esc(x.name)} ${x.year}</b><div class="hint">${esc(x.village||'')} · ${x.overs} ओव्हर्स · ${(x.teams||[]).length} संघ</div></span><span class="gold">›</span></div>`).join('')||'<div class="hint">अजून टूर्नामेंट नाही.</div>'}</div>`;
+  if(role.admin)h+=`<div class="card"><h3>नवीन टूर्नामेंट (फक्त ॲडमिन)</h3><label>नाव<input id="tN" placeholder="उदा. अणसुरे प्रीमियर लीग"></label>
   <div class="row"><label>वर्ष<input id="tY" type="number" value="${new Date().getFullYear()}"></label><label>ओव्हर्स<select id="tO">${[5,6,7,8,10,12].map(o=>`<option ${o===6?'selected':''}>${o}</option>`).join('')}</select></label><label>खेळाडू/संघ<input id="tP" type="number" value="11"></label></div>
-  <label>गाव / मैदान<input id="tV"></label><button class="big" onclick="addTour()">टूर्नामेंट बनवा</button></div>`;
+  <label>गाव / मैदान<input id="tV"></label><label>गावचे मंदिर (10% देणगी)<input id="tM" placeholder="उदा. श्री देव रवळनाथ मंदिर"></label><label>ग्रामपंचायत (10%)<input id="tG" placeholder="उदा. ग्रामपंचायत अणसुरे"></label>
+  <label>आयोजकांचे Gmail (1–3, स्वल्पविरामाने)<input id="tOr" placeholder="ayojak@gmail.com"></label>
+  <label>स्कोअररचे Gmail (स्वल्पविरामाने, आयोजक नंतर बदलू शकतो)<input id="tSc"></label>
+  <button class="big" onclick="addTour()">टूर्नामेंट बनवा</button></div>`;
   return h;
 }
-function openTour(id){ui.tour=id;loadFix(id)}
+function openTour(id){ui.tour=id;tsec='teams';loadTourData(id)}
+function loadTourData(id){
+  window.FB.q('matches',[['tid','==',id]]).then(l=>{fixtures=l.sort((a,b)=>(a.date||'').localeCompare(b.date||''));render()}).catch(err);
+  window.FB.q('billing',[['tid','==',id]]).then(l=>{tBill=l;render()}).catch(()=>{tBill=[]});
+  window.FB.get('settle',id).then(s=>{tSettle=s;render()}).catch(()=>{tSettle=null});
+  render();
+}
 function addTour(){
-  const n=val('tN');if(!n){alertBox('टूर्नामेंटचे नाव टाका.');return}
-  const t={id:gid('t'),name:n,year:+val('tY')||new Date().getFullYear(),overs:+val('tO')||6,per:Math.max(2,+val('tP')||11),village:val('tV'),org:mail(),teams:[],created:Date.now()};
+  const n=val('tN'),o=emails(val('tOr')).slice(0,3);
+  if(!n){alertBox('टूर्नामेंटचे नाव टाका.');return}
+  if(!o.length||!o.every(e=>EM.test(e))){alertBox('किमान एका आयोजकाचा बरोबर Gmail टाका.');return}
+  const t={id:gid('t'),name:n,year:+val('tY')||new Date().getFullYear(),overs:+val('tO')||6,per:Math.max(2,+val('tP')||11),village:val('tV'),temple:val('tM'),gp:val('tG'),orgs:o,org:o[0],scorers:emails(val('tSc')).filter(e=>EM.test(e)),teams:[],created:Date.now()};
   window.FB.set('tournaments',t.id,t).then(()=>{tours.unshift(t);clr=true;openTour(t.id)}).catch(err);
 }
-let fixtures=[];
-function loadFix(id){window.FB.q('matches',[['tid','==',id]]).then(l=>{fixtures=l.sort((a,b)=>(a.date||'').localeCompare(b.date||''));render()}).catch(err);render()}
-function pickNT(c){newTeamColor=c;render()}
+function saveTour(t){return window.FB.set('tournaments',t.id,JSON.parse(JSON.stringify(t)))}
 function renderTour(t){
-  const teams=t.teams||[];
-  let h=`<button class="ghost" onclick="ui.tour=null;render()">← माझ्या टूर्नामेंट्स</button>
+  const s=[['teams','संघ'],['fix','सामने'],['people','लोक'],['ads','जाहिराती'],['bill','हिशोब']];
+  let h=`<button class="ghost" onclick="ui.tour=null;render()">← ${role.admin?'सगळ्या':'माझ्या'} टूर्नामेंट्स</button>
   <div class="white"><b style="font-size:20px">${esc(t.name)} ${t.year}</b><span class="m">${esc(t.village||'')} · ${t.overs} ओव्हर्स · ${t.per} खेळाडू/संघ</span></div>
-  <div class="card"><h3>संघ (${teams.length})</h3>${teams.map((x,i)=>`<div class="it"><span class="tn">${badge(x,22)}<b>${esc(x.name)}</b></span><button class="smallb red" onclick="delTeam(${i})">काढा</button></div><div class="hint" style="padding-bottom:6px">${esc(x.players||'खेळाडू भरलेले नाहीत')}</div>`).join('')}
+  <div class="chips">${s.map(x=>`<button class="${tsec===x[0]?'on':''}" onclick="tsec='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`;
+  return h+({teams:tTeams,fix:tFix,people:tPeople,ads:tAds,bill:tBillView})[tsec](t);
+}
+function tTeams(t){
+  const teams=t.teams||[];
+  return `<div class="card"><h3>संघ (${teams.length})</h3>${teams.map((x,i)=>`<div class="it"><span class="tn">${badge(x,22)}<b>${esc(x.name)}</b></span><button class="smallb red" onclick="delTeam(${i})">काढा</button></div><div class="hint" style="padding-bottom:6px">${esc(x.players||'खेळाडू भरलेले नाहीत')}</div>`).join('')}
   <label>नवीन संघाचे नाव<input id="nTn"></label>${colorSw(newTeamColor,'pickNT')}
   <label>खेळाडू (स्वल्पविरामाने)<input id="nTp" placeholder="राहुल, संदीप, अमित…"></label><button class="big" onclick="addTeam()">संघ जोडा</button></div>`;
-  h+=`<div class="card"><h3>वेळापत्रक (${fixtures.length})</h3>${fixtures.map(m=>`<div class="it"><span class="tn">${badge(m.A,20)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,20)}${esc(m.B.name)}</span>${m.status==='scheduled'?`<button class="smallb red" onclick="delFix('${m.id}')">काढा</button>`:`<span class="hint">${m.status==='done'?'संपला':'चालू'}</span>`}</div>
-    <div class="hint" style="padding-bottom:6px">${m.date?esc(fmtDate(m.date))+' · ':''}स्कोअरर: ${esc(m.scorer)} ${m.status!=='done'?`<a href="#" class="gold" onclick="event.preventDefault();chScorer('${m.id}')">बदला</a>`:''}</div>`).join('')||'<div class="hint">अजून सामने नाहीत.</div>'}`;
-  if(teams.length>=2)h+=`<div class="row"><label>संघ 1<select id="fA">${teams.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')}</select></label><label>संघ 2<select id="fB">${teams.map((x,i)=>`<option value="${i}" ${i===1?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
-  <label>दिवस आणि वेळ<input id="fD" type="datetime-local"></label><label>स्कोअररचा Gmail<input id="fS" type="email" placeholder="scorer@gmail.com"></label>
-  <div id="chS" style="display:none"><label>नवीन स्कोअररचा Gmail<input id="fS2" type="email"></label><button class="big" onclick="saveScorer()">स्कोअरर बदला</button></div>
-  <button class="big" onclick="addFix()">सामना जोडा</button>`;
-  else h+=`<div class="hint">सामना जोडण्यासाठी आधी किमान 2 संघ जोडा.</div>`;
-  return h+`</div><button class="ghost" onclick="delTour()">ही टूर्नामेंट हटवा</button>`;
 }
-function curTour(){return tours.find(x=>x.id===ui.tour)}
-function saveTour(t){return window.FB.set('tournaments',t.id,JSON.parse(JSON.stringify(t)))}
+function pickNT(c){newTeamColor=c;render()}
 function addTeam(){
   const t=curTour(),n=val('nTn');if(!n){alertBox('संघाचे नाव टाका.');return}
   if((t.teams||[]).some(x=>x.name===n)){alertBox('या नावाचा संघ आधीच आहे.');return}
@@ -513,86 +526,157 @@ function addTeam(){
   t.teams=(t.teams||[]).concat([{name:n,color:newTeamColor,letter:n.charAt(0),players:val('nTp')}]);saveTour(t).then(()=>{clr=true;render()}).catch(err);
 }
 function delTeam(i){const t=curTour();t.teams.splice(i,1);saveTour(t).then(render).catch(err)}
-function addFix(){
-  const t=curTour(),a=+val('fA'),b=+val('fB'),s=val('fS').toLowerCase();
-  if(a===b){alertBox('दोन वेगळे संघ निवडा.');return}
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)){alertBox('स्कोअररचा बरोबर Gmail टाका.');return}
-  const m={id:gid('m'),tid:t.id,tour:t.name,year:t.year,overs:t.overs,per:t.per,A:t.teams[a],B:t.teams[b],inn:[],status:'scheduled',scorer:s,org:t.org,date:val('fD'),created:Date.now()};
-  window.FB.set('matches',m.id,m).then(()=>{clr=true;loadFix(t.id)}).catch(err);
+function scorerOpts(t,sel){const l=t.scorers||[];return l.length?l.map(e=>`<option ${e===sel?'selected':''}>${esc(e)}</option>`).join(''):''}
+function tFix(t){
+  const teams=t.teams||[];
+  let h=`<div class="card"><h3>वेळापत्रक (${fixtures.length})</h3>${fixtures.map(m=>`<div class="it"><span class="tn">${badge(m.A,20)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,20)}${esc(m.B.name)}</span>${m.status==='scheduled'?`<button class="smallb red" onclick="delFix('${m.id}')">काढा</button>`:`<span class="hint">${m.status==='done'?'संपला':'चालू'}</span>`}</div>
+    <div class="hint" style="padding-bottom:6px">${m.date?esc(fmtDate(m.date))+' · ':''}स्कोअरर: ${esc(m.scorer)}${m.status!=='done'&&(t.scorers||[]).length?` <select class="mini" onchange="chScorer('${m.id}',this.value)"><option value="">बदला…</option>${scorerOpts(t)}</select>`:''}</div>`).join('')||'<div class="hint">अजून सामने नाहीत.</div>'}`;
+  if(teams.length<2)return h+`<div class="hint">सामना जोडण्यासाठी आधी "संघ" मध्ये किमान 2 संघ जोडा.</div></div>`;
+  if(!(t.scorers||[]).length)return h+`<div class="hint">सामना जोडण्यासाठी आधी "लोक" मध्ये किमान एक स्कोअरर जोडा.</div></div>`;
+  return h+`<div class="row"><label>संघ 1<select id="fA">${teams.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')}</select></label><label>संघ 2<select id="fB">${teams.map((x,i)=>`<option value="${i}" ${i===1?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
+  <label>दिवस आणि वेळ<input id="fD" type="datetime-local"></label><label>स्कोअरर<select id="fS">${scorerOpts(t)}</select></label>
+  <button class="big" onclick="addFix()">सामना जोडा</button></div>`;
 }
-function delFix(id){window.FB.del('matches',id).then(()=>loadFix(ui.tour)).catch(err)}
-let chId=null;
-function chScorer(id){chId=id;const d=document.getElementById('chS');if(d){d.style.display='block';d.scrollIntoView({behavior:'smooth'})}}
-function saveScorer(){const s=val('fS2').toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)){alertBox('बरोबर Gmail टाका.');return}
-  window.FB.set('matches',chId,{scorer:s},true).then(()=>loadFix(ui.tour)).catch(err)}
-function delTour(){const t=curTour();if(fixtures.some(m=>m.status!=='scheduled')){alertBox('खेळलेले सामने असलेली टूर्नामेंट हटवता येत नाही.');return}
-  Promise.all(fixtures.map(m=>window.FB.del('matches',m.id))).then(()=>window.FB.del('tournaments',t.id)).then(()=>{tours=tours.filter(x=>x.id!==t.id);ui.tour=null;render()}).catch(err)}
+function addFix(){
+  const t=curTour(),a=+val('fA'),b=+val('fB'),s=val('fS');
+  if(a===b){alertBox('दोन वेगळे संघ निवडा.');return}
+  const m={id:gid('m'),tid:t.id,tour:t.name,year:t.year,overs:t.overs,per:t.per,A:t.teams[a],B:t.teams[b],inn:[],status:'scheduled',scorer:s,org:orgsOf(t)[0],date:val('fD'),created:Date.now()};
+  window.FB.set('matches',m.id,m).then(()=>{clr=true;loadTourData(t.id)}).catch(err);
+}
+function delFix(id){window.FB.del('matches',id).then(()=>loadTourData(ui.tour)).catch(err)}
+function chScorer(id,s){if(!s)return;window.FB.set('matches',id,{scorer:s},true).then(()=>loadTourData(ui.tour)).catch(err)}
+function tPeople(t){
+  const orgs=orgsOf(t);
+  return `<div class="card"><h3>आयोजक</h3>${orgs.map(e=>`<div class="it"><span>${esc(e)}</span>${role.admin&&orgs.length>1?`<button class="smallb red" onclick="delOrg('${esc(e)}')">काढा</button>`:''}</div>`).join('')}
+  ${role.admin?`<label>नवीन आयोजक Gmail<input id="pOr" type="email"></label><button class="big" onclick="addOrg()">आयोजक जोडा</button>`:'<div class="hint">आयोजक बदलायचा असेल तर ॲडमिनशी संपर्क करा.</div>'}</div>
+  <div class="card"><h3>स्कोअरर (${(t.scorers||[]).length})</h3>${(t.scorers||[]).map(e=>`<div class="it"><span>${esc(e)}</span><button class="smallb red" onclick="delTS('${esc(e)}')">काढा</button></div>`).join('')||'<div class="hint">अजून स्कोअरर नाही.</div>'}
+  <label>नवीन स्कोअरर Gmail<input id="pSc" type="email" placeholder="scorer@gmail.com"></label><button class="big" onclick="addTS()">स्कोअरर जोडा</button>
+  <div class="hint">हे स्कोअरर फक्त या टूर्नामेंटच्या सामन्यांसाठी आहेत.</div></div>
+  <div class="card"><h3>देणगी</h3><label>गावचे मंदिर (10%)<input id="pTm" value="${esc(t.temple||'')}"></label><label>ग्रामपंचायत (10%)<input id="pTg" value="${esc(t.gp||'')}"></label><button class="big" onclick="saveTemple()">सेव्ह करा</button></div>`;
+}
+function addTS(){const t=curTour(),e=val('pSc').toLowerCase();if(!EM.test(e)){alertBox('बरोबर Gmail टाका.');return}t.scorers=[...new Set((t.scorers||[]).concat([e]))];saveTour(t).then(()=>{clr=true;render()}).catch(err)}
+function delTS(e){const t=curTour();t.scorers=(t.scorers||[]).filter(x=>x!==e);saveTour(t).then(render).catch(err)}
+function addOrg(){const t=curTour(),e=val('pOr').toLowerCase();if(!EM.test(e)){alertBox('बरोबर Gmail टाका.');return}t.orgs=[...new Set(orgsOf(t).concat([e]))].slice(0,3);t.org=t.orgs[0];saveTour(t).then(()=>{clr=true;render()}).catch(err)}
+function delOrg(e){const t=curTour();t.orgs=orgsOf(t).filter(x=>x!==e);t.org=t.orgs[0];saveTour(t).then(render).catch(err)}
+function saveTemple(){const t=curTour();t.temple=val('pTm');t.gp=val('pTg');saveTour(t).then(()=>alertBox('सेव्ह झाले.')).catch(err)}
+/* जाहिराती आणि प्रायोजक: मागणी → QR पेमेंट → ॲडमिन पडताळणी → सुरू */
+function billFor(id,list){return (list||tBill).find(b=>b.id===id)||{}}
+function itemDue(b){
+  if(b.kind==='ad'||b.kind==='over')return b.amount||b.rate||0;
+  const s=sponsors.find(x=>x.id===b.id),m=s&&((A_.matches||[]).concat(fixtures)).find(x=>x.id===s.mid);let c=0;
+  if(m)withMatch(m,()=>M.inn.forEach(i=>i.events.forEach(e=>{if(e.k==='ball'&&!e.out&&(e.t==='run'||e.t==='nb')&&e.r===(b.kind==='six'?6:4))c++})));
+  return {c,amt:c*(b.rate||0)};
+}
+function dueAmt(b){const d=itemDue(b);return typeof d==='number'?d:d.amt}
+function firstPay(b){return b.kind==='four'||b.kind==='six'?(b.advance||0):(b.amount||b.rate||0)}
+function statusPill(b){return b.paid?'<span class="pill ok">🟢 पैसे मिळाले · सुरू</span>':'<span class="pill due">🟡 पैसे बाकी · प्रेक्षकांना दिसत नाही</span>'}
+function tAds(t){
+  const my=ads.filter(a=>a.tid===t.id),sp=sponsors.filter(s=>s.tid===t.id),open=fixtures.filter(m=>m.status!=='done');
+  let h=`<div class="hint">नोंद केलेली जाहिरात परब एंटरप्रायझेसच्या QR वर पैसे भरल्यावर आणि ॲडमिनने पडताळल्यावरच प्रेक्षकांना दिसते.</div>
+  <div class="card list"><h3>जाहिराती (${my.length})</h3>${my.map(a=>{const b=billFor(a.id);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(a.shop)}</b> · ₹${firstPay(b)}<div class="hint">${ADT[a.type]} · ${esc(a.text||'')}</div>${statusPill(b)}</span>${b.paid?'':`<span style="display:flex;gap:6px"><button class="smallb green" onclick="showPay('${a.id}')">QR ने भरा</button><button class="smallb red" onclick="delReq('ads','${a.id}')">✕</button></span>`}</div>`}).join('')||'<div class="hint">अजून नाही</div>'}</div>
+  <div class="card"><h3>जाहिरातीची नोंद</h3><label>दुकानाचे नाव<input id="aS"></label><label>मजकूर / ऑफर<input id="aT"></label><label>दुकानाचा फोन<input id="aP" type="tel"></label>
+  <div class="row"><label>प्रकार<select id="aY">${Object.keys(ADT).map(k=>`<option value="${k}">${ADT[k]}</option>`).join('')}</select></label><label>रक्कम ₹<input id="aR" type="number" value="50"></label></div>
+  <div class="row"><label>सुरू<input id="a1" type="date" value="${today()}"></label><label>शेवट<input id="a2" type="date"></label></div>
+  <button class="big" onclick="addAd('${t.id}')">नोंद करा</button></div>
+  <div class="card list"><h3>प्रायोजक (${sp.length})</h3>${sp.map(s=>{const b=billFor(s.id),m=fixtures.find(x=>x.id===s.mid);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(s.shop)}</b> · ${SPK[s.kind]}${s.kind==='over'?' क्र. '+s.over:''}<div class="hint">${m?esc(m.A.name+' vs '+m.B.name):''} · ${s.kind==='over'?'₹'+(b.rate||0):'₹'+(b.rate||0)+' प्रत्येकी, ॲडव्हान्स ₹'+(b.advance||0)}</div>${statusPill(b)}</span>${b.paid?'':`<span style="display:flex;gap:6px"><button class="smallb green" onclick="showPay('${s.id}')">QR ने भरा</button><button class="smallb red" onclick="delReq('sponsors','${s.id}')">✕</button></span>`}</div>`}).join('')||'<div class="hint">अजून नाही</div>'}</div>`;
+  if(!open.length)return h+`<div class="hint">प्रायोजक जोडण्यासाठी आधी "सामने" मध्ये सामना जोडा.</div>`;
+  return h+`<div class="card"><h3>प्रायोजकाची नोंद</h3><label>सामना<select id="sM">${open.map(m=>`<option value="${m.id}">${esc(m.A.name)} vs ${esc(m.B.name)}</option>`).join('')}</select></label>
+  <div class="row"><label>प्रकार<select id="sK" onchange="render()">${Object.keys(SPK).map(k=>`<option value="${k}">${SPK[k]}</option>`).join('')}</select></label><label>ओव्हर क्र.<input id="sO" type="number" value="1"></label></div>
+  <label>दुकानाचे नाव<input id="sS"></label>
+  <div class="row"><label>दर ₹ (ओव्हर: एकूण · चौकार/षटकार: प्रत्येकी)<input id="sR" type="number" value="300"></label><label>ॲडव्हान्स ₹ (फक्त चौकार/षटकार)<input id="sA" type="number" value="200"></label></div>
+  <button class="big" onclick="addSp('${t.id}')">नोंद करा</button></div>`;
+}
+function addAd(tid){
+  const shop=val('aS');if(!shop){alertBox('दुकानाचे नाव टाका.');return}
+  const amount=+val('aR')||0,a={id:gid('a'),shop,text:val('aT'),phone:val('aP'),type:val('aY'),tid,start:val('a1'),end:val('a2'),active:false,created:Date.now()};
+  window.FB.set('ads',a.id,a).then(()=>window.FB.set('billing',a.id,{id:a.id,tid,kind:'ad',amount,received:0,paid:false,created:Date.now()})).then(()=>{clr=true;tid==='all'?loadAdmin():loadTourData(tid)}).catch(err);
+}
+function addSp(tid){
+  const shop=val('sS'),mid=val('sM');if(!shop||!mid){alertBox('सामना आणि दुकान निवडा.');return}
+  const kind=val('sK'),s={id:gid('s'),mid,tid,kind,over:+val('sO')||1,shop,active:false,created:Date.now()};
+  const b={id:s.id,tid,kind,rate:+val('sR')||0,advance:kind==='over'?0:(+val('sA')||0),received:0,paid:false,created:Date.now()};
+  window.FB.set('sponsors',s.id,s).then(()=>window.FB.set('billing',s.id,b)).then(()=>{clr=true;loadTourData(tid)}).catch(err);
+}
+function delReq(coll,id){window.FB.del(coll,id).then(()=>window.FB.del('billing',id)).then(()=>{tBill=tBill.filter(b=>b.id!==id);role.admin&&loadAdmin();render()}).catch(err)}
+function showPay(id){payItem=id;render()}
+function payBox(){
+  if(!payItem)return '';
+  const b=billFor(payItem,tBill.concat(A_.billing||[])),a=ads.find(x=>x.id===payItem)||sponsors.find(x=>x.id===payItem)||{},amt=firstPay(b);
+  const link=`upi://pay?pa=${UPI}&pn=${encodeURIComponent('Parab Enterprises')}&am=${amt}&cu=INR&tn=${encodeURIComponent((a.shop||'')+' DPLS')}`;
+  return `<div class="adpop"><div class="white" style="align-items:center;text-align:center"><b style="font-size:18px">${esc(a.shop||'')} · ₹${amt}</b>
+  <span class="m">परब एंटरप्रायझेसच्या QR वर भरा</span><img src="data:image/png;base64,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" alt="परब एंटरप्रायझेस UPI QR" style="width:230px;height:230px;padding:10px;background:#fff">
+  <span style="font-size:13px;word-break:break-all">UPI: ${UPI}</span><a class="big" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="${link}">UPI ॲपने ₹${amt} भरा</a>
+  <span class="m" style="font-size:13px">पैसे भरल्यावर ॲडमिन पडताळणी करून जाहिरात सुरू करेल. पेमेंटचा स्क्रीनशॉट आयोजकाकडे ठेवा.</span></div>
+  <button class="ghost" style="margin-top:8px" onclick="payItem=null;render()">बंद करा ✕</button></div>`;
+}
+/* हिशोब आणि वाटणी */
+function settleCard(t,list,settle){
+  const rec=list.reduce((s,b)=>s+(b.received||0),0),o=Math.round(rec*0.4),p=Math.round(rec*0.4),d=Math.round(rec*0.1),g=rec-o-p-d;
+  return `<div class="white"><b style="font-size:17px">टूर्नामेंटनंतरचा हिशोब</b>
+  <div style="display:flex;justify-content:space-between"><span>QR वर एकूण जमा</span><b>₹${rec}</b></div>
+  <div style="display:flex;justify-content:space-between"><span>40% आयोजक</span><b>₹${o}</b></div>
+  <div style="display:flex;justify-content:space-between"><span>40% परब एंटरप्रायझेस</span><b>₹${p}</b></div>
+  <div style="display:flex;justify-content:space-between"><span>10% देणगी: ${esc(t.temple||'गावचे मंदिर')}</span><b>₹${d}</b></div>
+  <div style="display:flex;justify-content:space-between"><span>10% ${esc(t.gp||('ग्रामपंचायत '+(t.village||'')))}</span><b>₹${g}</b></div>
+  <div style="height:1px;background:#DDE3EF;margin:4px 0"></div>
+  ${settle?`<b style="color:#2B7A3D">✓ हिशोब पूर्ण · ${new Date(settle.at).toLocaleDateString('mr-IN')}${settle.note?' · '+esc(settle.note):''}</b>`:`<span class="m">हिशोब अजून बाकी</span>`}
+  ${role.admin&&!settle?`<label style="color:var(--soft)">नोंद (ऐच्छिक)<input id="stN" placeholder="उदा. आयोजक, मंदिर व ग्रामपंचायतीला दिले"></label><button class="big" onclick="doSettle('${t.id}')">हिशोब पूर्ण झाला</button>`:''}</div>`;
+}
+function doSettle(tid){const s={at:Date.now(),note:val('stN')};window.FB.set('settle',tid,s).then(()=>{tSettle=s;render()}).catch(err)}
+function billLine(b){
+  const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id)||{},d=itemDue(b);
+  let info=b.kind==='ad'?'जाहिरात':SPK[b.kind];
+  if(typeof d!=='number')info+=` · ${d.c} × ₹${b.rate} = ₹${d.amt} · ॲडव्हान्स ₹${b.advance||0}`;
+  const due=dueAmt(b),bal=due-(b.received||0);
+  let act='';
+  if(role.admin){
+    if(!b.paid)act=`<button class="smallb green" onclick="markPaid('${b.id}')">QR वर ₹${firstPay(b)} मिळाले → सुरू करा</button>`;
+    else if(bal>0&&typeof d!=='number')act=`<button class="smallb green" onclick="markRest('${b.id}',${due})">उरलेले ₹${bal} मिळाले</button>`;
+  }
+  return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(it.shop||'(हटवलेली नोंद)')}</b> · देय ₹${due} · जमा ₹${b.received||0}<div class="hint">${info}</div>${statusPill(b)}${b.paid&&bal<0?`<span class="pill due">परत द्यायचे ₹${-bal}</span>`:''}</span>${act}</div>`;
+}
+function markPaid(id){
+  const all=tBill.concat(A_.billing||[]),b=all.find(x=>x.id===id),coll=ads.find(x=>x.id===id)?'ads':'sponsors';
+  window.FB.set('billing',id,{paid:true,received:firstPay(b),paidAt:Date.now()},true).then(()=>window.FB.set(coll,id,{active:true},true)).then(()=>{b.paid=true;b.received=firstPay(b);if(ui.tour)loadTourData(ui.tour);loadAdmin();render()}).catch(err);
+}
+function markRest(id,due){window.FB.set('billing',id,{received:due},true).then(()=>{if(ui.tour)loadTourData(ui.tour);loadAdmin()}).catch(err)}
+function tBillView(t){
+  return settleCard(t,tBill,tSettle)+`<div class="card list"><h3>नोंदी (${tBill.length})</h3>${tBill.map(billLine).join('')||'<div class="hint">अजून नोंद नाही</div>'}</div>`+(role.admin?'':`<div class="hint">पैसे मिळाल्याची नोंद फक्त ॲडमिन करू शकतो.</div>`);
+}
 
 /* ---------- ॲडमिन ---------- */
 function renderAdmin(){
-  const s=[['stats','आकडेवारी'],['people','लोक'],['ads','जाहिराती'],['spon','प्रायोजक'],['bill','हिशोब'],['matches','सामने'],['set','सेटिंग्ज']];
+  const s=[['stats','आकडेवारी'],['people','स्कोअरर'],['ads','सगळ्यांसाठी जाहिराती'],['bill','हिशोब'],['matches','सामने'],['set','सेटिंग्ज']];
   let h=`<div class="chips">${s.map(x=>`<button class="${asec===x[0]?'on':''}" onclick="asec='${x[0]}';loadAdmin();render()">${x[1]}</button>`).join('')}</div>`;
-  if(asec==='people')h+=adminPeople();else if(asec==='ads')h+=adminAds();else if(asec==='spon')h+=adminSpon();
-  else if(asec==='bill')h+=adminBill();else if(asec==='matches')h+=adminMatches();else if(asec==='stats')h+=adminStats();else h+=adminSet();
-  return h;
+  return h+({stats:adminStats,people:adminPeople,ads:adminAds,bill:adminBill,matches:adminMatches,set:adminSet})[asec]();
 }
-function emailList(title,l,coll,inp){return `<div class="card"><h3>${title}</h3>${l.map(e=>`<div class="it"><span>${esc(e)}</span><button class="smallb red" onclick="delPerson('${coll}','${esc(e)}')">काढा</button></div>`).join('')||'<div class="hint">कोणी नाही</div>'}
-  <label>Gmail<input id="${inp}" type="email" placeholder="example@gmail.com"></label><button class="big" onclick="addPerson('${coll}','${inp}')">परवानगी द्या</button></div>`}
-function adminPeople(){return emailList('आयोजक',A_.orgs,'organizers','pO')+emailList('स्कोअरर (स्वतःचे मैत्रीपूर्ण सामने सुरू करू शकणारे)',A_.scorers,'scorers','pS')+`<div class="hint">टूर्नामेंटमधल्या सामन्यासाठी आयोजकाने नेमलेल्या स्कोअररला इथे परवानगी लागत नाही.</div>`}
-function addPerson(coll,inp){const e=val(inp).toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)){alertBox('बरोबर ईमेल टाका.');return}window.FB.set(coll,e,{at:Date.now()}).then(()=>{clr=true;loadAdmin()}).catch(err)}
+function adminPeople(){return `<div class="card"><h3>स्कोअरर (टूर्नामेंटशिवाय मैत्रीपूर्ण सामने सुरू करू शकणारे)</h3>${A_.scorers.map(e=>`<div class="it"><span>${esc(e)}</span><button class="smallb red" onclick="delPerson('scorers','${esc(e)}')">काढा</button></div>`).join('')||'<div class="hint">कोणी नाही</div>'}
+  <label>Gmail<input id="pS" type="email" placeholder="example@gmail.com"></label><button class="big" onclick="addPerson('scorers','pS')">परवानगी द्या</button></div>
+  <div class="hint">आयोजक आणि टूर्नामेंटचे स्कोअरर आता प्रत्येक टूर्नामेंटमध्येच ("आयोजक" टॅब → टूर्नामेंट → लोक) ठरतात.</div>`}
+function addPerson(coll,inp){const e=val(inp).toLowerCase();if(!EM.test(e)){alertBox('बरोबर ईमेल टाका.');return}window.FB.set(coll,e,{at:Date.now()}).then(()=>{clr=true;loadAdmin()}).catch(err)}
 function delPerson(coll,e){window.FB.del(coll,e).then(loadAdmin).catch(err)}
-const ADT={banner:'बॅनर (नेहमी)',break:'ओव्हर-ब्रेक',popup:'दर काही मिनिटांनी पूर्ण स्क्रीन',announce:'घोषणा'};
-function tourOpts(id){return `<option value="all">सगळ्या टूर्नामेंट्स</option>${tours.map(t=>`<option value="${t.id}">${esc(t.name)} ${t.year}</option>`).join('')}`}
 function adminAds(){
-  const bill=id=>A_.billing.find(b=>b.id===id)||{};
-  return `<div class="card list"><h3>जाहिराती (${ads.length})</h3>${ads.map(a=>`<div class="it"><span><b>${esc(a.shop)}</b> <span class="hint">· ${ADT[a.type]}</span><div class="hint">${esc(a.text||'')} ${a.start||''}→${a.end||''} · ₹${bill(a.id).amount||0}</div></span>
-  <span style="display:flex;gap:6px"><button class="smallb" onclick="togAd('${a.id}')">${a.active?'चालू':'बंद'}</button><button class="smallb red" onclick="delAd('${a.id}')">✕</button></span></div>`).join('')||'<div class="hint">अजून जाहिरात नाही</div>'}</div>
+  const my=ads.filter(a=>!a.tid||a.tid==='all');
+  return `<div class="hint">या जाहिराती सगळ्या टूर्नामेंट्समध्ये दिसतात आणि यांचे उत्पन्न 100% परब एंटरप्रायझेसचे आहे.</div>
+  <div class="card list"><h3>सगळ्यांसाठी जाहिराती (${my.length})</h3>${my.map(a=>{const b=billFor(a.id,A_.billing);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(a.shop)}</b> · ₹${b.amount||0}<div class="hint">${ADT[a.type]} · ${esc(a.text||'')} · ${a.start||''}→${a.end||''}</div>${statusPill(b)}</span>
+  <span style="display:flex;gap:6px">${b.paid?`<button class="smallb" onclick="togAd('${a.id}')">${a.active?'बंद करा':'चालू करा'}</button>`:`<button class="smallb green" onclick="markPaid('${a.id}')">₹${b.amount||0} मिळाले → सुरू</button>`}<button class="smallb red" onclick="delReq('ads','${a.id}')">✕</button></span></div>`}).join('')||'<div class="hint">अजून नाही</div>'}</div>
   <div class="card"><h3>नवीन जाहिरात</h3><label>दुकानाचे नाव<input id="aS"></label><label>मजकूर / ऑफर<input id="aT"></label><label>फोन<input id="aP" type="tel"></label>
-  <div class="row"><label>प्रकार<select id="aY">${Object.keys(ADT).map(k=>`<option value="${k}">${ADT[k]}</option>`).join('')}</select></label><label>कुठे<select id="aW">${tourOpts()}</select></label></div>
+  <div class="row"><label>प्रकार<select id="aY">${Object.keys(ADT).map(k=>`<option value="${k}">${ADT[k]}</option>`).join('')}</select></label><label>रक्कम ₹<input id="aR" type="number" value="50"></label></div>
   <div class="row"><label>सुरू<input id="a1" type="date" value="${today()}"></label><label>शेवट<input id="a2" type="date"></label></div>
-  <label>रक्कम ₹<input id="aR" type="number" value="50"></label><button class="big" onclick="addAd()">जाहिरात जोडा</button></div>`;
-}
-function addAd(){
-  const shop=val('aS');if(!shop){alertBox('दुकानाचे नाव टाका.');return}
-  const a={id:gid('a'),shop,text:val('aT'),phone:val('aP'),type:val('aY'),tid:val('aW'),start:val('a1'),end:val('a2'),active:true,created:Date.now()};
-  window.FB.set('ads',a.id,a).then(()=>window.FB.set('billing',a.id,{id:a.id,kind:'ad',amount:+val('aR')||0,paid:false,created:Date.now()})).then(()=>{clr=true;loadAdmin()}).catch(err);
+  <button class="big" onclick="addAd('all')">जाहिरात जोडा</button></div>`;
 }
 function togAd(id){const a=ads.find(x=>x.id===id);window.FB.set('ads',id,{active:!a.active},true).catch(err)}
-function delAd(id){window.FB.del('ads',id).then(()=>window.FB.del('billing',id)).then(loadAdmin).catch(err)}
-const SPK={over:'प्रायोजक ओव्हर',four:'प्रत्येक चौकार',six:'प्रत्येक षटकार'};
-function mName(id){const m=A_.matches.find(x=>x.id===id);return m?`${m.A.name} vs ${m.B.name}`:'(सामना हटवला)'}
-function adminSpon(){
-  const open=A_.matches.filter(m=>m.status!=='done');
-  return `<div class="card list"><h3>प्रायोजक (${sponsors.length})</h3>${sponsors.map(s=>`<div class="it"><span><b>${esc(s.shop)}</b><div class="hint">${esc(mName(s.mid))} · ${SPK[s.kind]}${s.kind==='over'?' क्र. '+s.over:''}</div></span><button class="smallb red" onclick="delSp('${s.id}')">✕</button></div>`).join('')||'<div class="hint">अजून प्रायोजक नाही</div>'}</div>
-  <div class="card"><h3>नवीन प्रायोजक</h3><label>सामना<select id="sM">${open.map(m=>`<option value="${m.id}">${esc(m.A.name)} vs ${esc(m.B.name)} · ${esc(m.tour)}</option>`).join('')}</select></label>
-  <div class="row"><label>प्रकार<select id="sK">${Object.keys(SPK).map(k=>`<option value="${k}">${SPK[k]}</option>`).join('')}</select></label><label>ओव्हर क्र. (फक्त ओव्हरसाठी)<input id="sO" type="number" value="1"></label></div>
-  <label>दुकानाचे नाव<input id="sS"></label><label>दर ₹ (ओव्हर: एकूण; चौकार/षटकार: प्रत्येकी)<input id="sR" type="number" value="300"></label>
-  <button class="big" onclick="addSp()">प्रायोजक जोडा</button></div>`;
-}
-function addSp(){
-  const shop=val('sS'),mid=val('sM');if(!shop||!mid){alertBox('सामना आणि दुकान निवडा.');return}
-  const s={id:gid('s'),mid,kind:val('sK'),over:+val('sO')||1,shop,created:Date.now()};
-  window.FB.set('sponsors',s.id,s).then(()=>window.FB.set('billing',s.id,{id:s.id,kind:s.kind,rate:+val('sR')||0,paid:false,created:Date.now()})).then(()=>{clr=true;loadAdmin()}).catch(err);
-}
-function delSp(id){window.FB.del('sponsors',id).then(()=>window.FB.del('billing',id)).then(loadAdmin).catch(err)}
-function billRows(){
-  return A_.billing.map(b=>{
-    let name='',amt=b.amount||0,info='';
-    if(b.kind==='ad'){const a=ads.find(x=>x.id===b.id);name=a?a.shop:'(हटवलेली जाहिरात)';info='जाहिरात'}
-    else{const s=sponsors.find(x=>x.id===b.id);name=s?s.shop:'(हटवलेला प्रायोजक)';
-      if(b.kind==='over'){amt=b.rate||0;info=`प्रायोजक ओव्हर · ${s?esc(mName(s.mid)):''}`}
-      else{const m=s&&A_.matches.find(x=>x.id===s.mid);let c=0;if(m)withMatch(m,()=>M.inn.forEach(i=>i.events.forEach(e=>{if(e.k==='ball'&&!e.out&&(e.t==='run'||e.t==='nb')&&e.r===(b.kind==='six'?6:4))c++})));
-        amt=c*(b.rate||0);info=`${c} ${b.kind==='six'?'षटकार':'चौकार'} × ₹${b.rate} · ${s?esc(mName(s.mid)):''}`}}
-    return {b,name,amt,info};
-  });
-}
+function billRows(){return (A_.billing||[]).map(b=>{const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id)||{};return {b,name:it.shop||'(हटवलेली नोंद)',amt:dueAmt(b),rec:b.received||0}})}
 function adminBill(){
-  const r=billRows(),tot=r.reduce((a,x)=>a+x.amt,0),got=r.filter(x=>x.b.paid).reduce((a,x)=>a+x.amt,0);
-  return `<div class="white"><div style="display:flex;justify-content:space-between"><span>एकूण</span><b>₹${tot}</b></div><div style="display:flex;justify-content:space-between"><span>मिळाले</span><b style="color:#2B7A3D">₹${got}</b></div><div style="display:flex;justify-content:space-between"><span>बाकी</span><b style="color:var(--red)">₹${tot-got}</b></div></div>
-  <div class="hint">नवीन जाहिरात किंवा प्रायोजक आधी "बाकी" म्हणून नोंदला जातो. पैसे मिळाले की "पैसे मिळाले" दाबा.</div>
-  <div class="card list">${r.map(x=>`<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:160px"><b>${esc(x.name)}</b> · ₹${x.amt}<div class="hint">${x.info}</div><span class="pill ${x.b.paid?'ok':'due'}">${x.b.paid?'🟢 मिळाले':'🔴 बाकी'}</span></span><button class="smallb ${x.b.paid?'':'green'}" onclick="togPaid('${x.b.id}')">${x.b.paid?'परत बाकी करा':'पैसे मिळाले'}</button></div>`).join('')||'<div class="hint">अजून नोंद नाही</div>'}</div>`;
+  const l=A_.billing||[],tsel=ui.billT||'all-t';
+  const fl=tsel==='all-t'?l:l.filter(b=>(b.tid||'all')===tsel);
+  const due=fl.reduce((s,b)=>s+dueAmt(b),0),rec=fl.reduce((s,b)=>s+(b.received||0),0);
+  let h=`<label>टूर्नामेंट<select onchange="ui.billT=this.value;render()"><option value="all-t">सगळे</option><option value="all" ${tsel==='all'?'selected':''}>सगळ्यांसाठी जाहिराती (100% परब)</option>${tours.map(t=>`<option value="${t.id}" ${tsel===t.id?'selected':''}>${esc(t.name)} ${t.year}</option>`).join('')}</select></label>
+  <div class="white"><div style="display:flex;justify-content:space-between"><span>एकूण देय</span><b>₹${due}</b></div><div style="display:flex;justify-content:space-between"><span>QR वर जमा</span><b style="color:#2B7A3D">₹${rec}</b></div><div style="display:flex;justify-content:space-between"><span>बाकी</span><b style="color:var(--red)">₹${Math.max(0,due-rec)}</b></div></div>`;
+  const t=tours.find(x=>x.id===tsel);
+  if(t)h+=settleCard(t,fl,(A_.settle||[]).find(s=>s._id===t.id));
+  return h+`<div class="card list">${fl.map(billLine).join('')||'<div class="hint">अजून नोंद नाही</div>'}</div>`;
 }
-function togPaid(id){const b=A_.billing.find(x=>x.id===id);window.FB.set('billing',id,{paid:!b.paid},true).then(loadAdmin).catch(err)}
 function adminMatches(){
   return `<div class="card list"><h3>सगळे सामने (${A_.matches.length})</h3>${A_.matches.map(m=>`<div class="it"><span class="tn">${badge(m.A,20)}${esc(m.A.name)} <span class="m2">vs</span> ${esc(m.B.name)}</span><button class="smallb red" onclick="delMatch('${m.id}')">हटवा</button></div><div class="hint" style="padding-bottom:6px">${esc(m.tour)} ${m.year} · ${({scheduled:'आगामी',openers:'चालू',live:'चालू',done:'संपला'})[m.status]||''} · स्कोअरर: ${esc(m.scorer)}</div>`).join('')}</div>`;
 }
@@ -606,8 +690,8 @@ function adminSet(){
 function saveCfg(){const c={popupMin:Math.max(5,+val('cM')||15),phone:val('cP'),email:val('cE')};window.FB.set('config','app',c).then(()=>{cfg=c;alertBox('सेव्ह झाले.');restartPop()}).catch(err)}
 function loadAdmin(){
   if(!role.admin||!window.FB)return;
-  Promise.all([window.FB.q('organizers'),window.FB.q('scorers'),window.FB.q('billing'),window.FB.q('matches'),window.FB.q('stats').catch(()=>[])]).then(([o,s,b,m,st])=>{
-    A_={orgs:o.map(x=>x._id),scorers:s.map(x=>x._id),billing:b,matches:m.sort((a,b)=>b.created-a.created),stats:st};render()}).catch(err);
+  Promise.all([window.FB.q('scorers'),window.FB.q('billing'),window.FB.q('matches'),window.FB.q('stats').catch(()=>[]),window.FB.q('settle').catch(()=>[])]).then(([s,b,m,st,se])=>{
+    A_={orgs:[],scorers:s.map(x=>x._id),billing:b,matches:m.sort((a,b)=>b.created-a.created),stats:st,settle:se};render()}).catch(err);
 }
 
 /* ---------- मुख्य ---------- */
@@ -627,7 +711,7 @@ function footer(){return `<div class="foot">परब एंटरप्रा�
 function render(){
   document.getElementById('tS').classList.toggle('on',tab==='s');document.getElementById('tL').classList.toggle('on',tab==='l');
   const keep=(tab==='s'&&!clr)?[...document.querySelectorAll('#app input,#app select')].reduce((o,e)=>{if(e.id)o[e.id]=e.value;return o},{}):{};
-  clr=false;document.getElementById('app').innerHTML='<div id="msg" class="flash" style="display:none;background:var(--red);color:#fff"></div>'+(tab==='l'?renderViewer():renderManage())+footer();
+  clr=false;document.getElementById('app').innerHTML='<div id="msg" class="flash" style="display:none;background:var(--red);color:#fff"></div>'+(tab==='l'?renderViewer():renderManage()+payBox())+footer();
   Object.keys(keep).forEach(id=>{const e=document.getElementById(id);if(e&&e.type!=='date'&&keep[id]!=='')e.value=keep[id]});
 }
 function loadPublic(){
@@ -676,7 +760,9 @@ window.FB={
   async role(email){
     const ok=async p=>{try{return (await getDoc(doc(db,...p))).exists()}catch(e){return false}};
     let admin=false;try{await getDoc(doc(db,'config','adminOnly'));admin=true}catch(e){}
-    return {admin,org:await ok(['organizers',email]),scorer:await ok(['scorers',email])}},
+    let org=false;try{org=(await getDocs(Q('tournaments',[['orgs','array-contains',email]]))).size>0}catch(e){}
+    return {admin,org,scorer:await ok(['scorers',email])}},
+  async get(c,id){const s=await getDoc(doc(db,c,id));return s.exists()?s.data():null},
   hit(id){const k='dpls_hit_'+id;try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){return}
     setDoc(doc(db,'stats',id),{n:increment(1)},{merge:true}).catch(()=>{})}
 };
