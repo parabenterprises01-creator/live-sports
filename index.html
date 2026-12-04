@@ -67,6 +67,15 @@ h3{margin:0;font-size:17px}
 .smallb{height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--btn);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}.smallb.red{background:var(--red)}.smallb.green{background:#2B7A3D}
 .pill{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px}.pill.ok{background:#D9F2E0;color:#1F5E2E}.pill.due{background:#FBE0DC;color:#8E2A1E}
 .gold{color:var(--gold);font-weight:700}.tabs.sty{margin-bottom:8px}.tabs.sty button{font-size:14px;padding:8px 4px}
+#printArea{display:none}
+@page{margin:12mm}
+@media print{body.printing>*:not(#printArea){display:none!important}body.printing{background:#fff!important}
+#printArea{display:block;color:#000;font-size:12px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#printArea .white,#printArea .card{background:#fff!important;color:#000!important;border:1px solid #ccc;box-shadow:none;margin:6px 0;padding:8px;break-inside:avoid}
+#printArea .m,#printArea .hint{color:#444!important}#printArea button,#printArea select,#printArea input,#printArea .chips,#printArea .tabs{display:none!important}
+#printArea h2{font-size:15px;margin:12px 0 4px;color:#0B1F4B}#printArea .ph{border-bottom:2px solid #0B1F4B;padding-bottom:6px;margin-bottom:6px}#printArea .ph b{font-size:20px;display:block}
+#printArea .pm{break-before:page}#printArea .pm:first-of-type{break-before:auto}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #ddd;padding:3px 4px}
+#printArea .kpis div{border:1px solid #ccc;color:#000}#printArea .pf{margin-top:14px;font-size:10px;color:#666;text-align:center}}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -559,7 +568,7 @@ function addTour(){
 function saveTour(t){return window.FB.set('tournaments',t.id,JSON.parse(JSON.stringify(t)))}
 function renderTour(t){
   if(t.approved===false)return `<button class="ghost" onclick="ui.tour=null;render()">← माझ्या टूर्नामेंट्स</button>`+empty(esc(t.name)+' '+t.year,'परब एंटरप्रायझेसकडून टक्केवारी निश्चित झाल्यावर हे पॅनल सुरू होईल.');
-  const s=[['teams','संघ'],['fix','सामने'],['ads','जाहिराती'],['bill','हिशोब']];
+  const s=[['teams','संघ'],['fix','सामने'],['ads','जाहिराती'],['bill','हिशोब'],['pdf','📄 PDF']];
   if(tsec!=='people'&&!s.find(x=>x[0]===tsec))tsec='teams';
   const sc=t.scorers||[];
   let h=`<button class="ghost" onclick="ui.tour=null;render()">← माझ्या टूर्नामेंट्स</button>
@@ -567,7 +576,41 @@ function renderTour(t){
   <div class="lockcard"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span><b>🔒 स्कोअरर व्यवस्थापन</b><div class="hint">${sc.length} स्कोअरर · फक्त आयोजक बदलू शकतो</div></span>
   <button class="smallb" onclick="tsec=tsec==='people'?'teams':'people';render()">${tsec==='people'?'बंद करा':'उघडा'}</button></div></div>`;
   if(tsec==='people')return h+tPeople(t);
-  return h+`<div class="chips">${s.map(x=>`<button class="${tsec===x[0]?'on':''}" onclick="tsec='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`+({teams:tTeams,fix:tFix,ads:tAds,bill:tBillView})[tsec](t);
+  return h+`<div class="chips">${s.map(x=>`<button class="${tsec===x[0]?'on':''}" onclick="tsec='${x[0]}';render()">${x[1]}</button>`).join('')}</div>`+({teams:tTeams,fix:tFix,ads:tAds,bill:tBillView,pdf:tPdf})[tsec](t);
+}
+function tPdf(t){
+  return `<div class="card"><h3>📄 PDF डाउनलोड</h3><div class="hint">बटण दाबल्यावर प्रिंटची खिडकी उघडेल. तिथे "Save as PDF" निवडून Save दाबा.</div>
+  <button class="big" style="margin-top:8px" onclick="pdfTour('${t.id}','sum')">टूर्नामेंट सारांश<br><span style="font-size:13px;font-weight:600">निकाल · पॉइंट्स टेबल · टॉप खेळाडू</span></button>
+  <button class="big" style="margin-top:8px" onclick="pdfTour('${t.id}','cards')">सगळ्या सामन्यांची स्कोअरकार्ड्स</button>
+  <button class="big" style="margin-top:8px" onclick="pdfTour('${t.id}','bill')">हिशोब</button></div>`;
+}
+async function pdfTour(tid,kind){
+  const t=tours.find(x=>x.id===tid);if(!t)return;
+  let body='';const head=`<div class="ph"><b>${esc(t.name)} ${t.year}</b><span>${STY[styOf(t)]} · ${esc(t.village||'')} · ${t.overs} ओव्हर्स</span></div>`;
+  if(kind==='bill'){body=head+'<h2>हिशोब</h2>'+tBillView(t)}
+  else{
+    let ms=[];try{ms=await window.FB.q('matches',[['tid','==',tid]])}catch(e){err(e);return}
+    const dn=ms.filter(m=>m.status==='done'&&m.inn).map(m=>Object.assign({},m,{id:m.id||m._id})).sort((a,b)=>(a.created||0)-(b.created||0));
+    if(!dn.length){alertBox('या टूर्नामेंटचा अजून एकही सामना संपलेला नाही.');return}
+    const keep=done;done=dn;
+    try{
+      if(kind==='sum'){
+        body=head+'<h2>निकाल</h2><table class="pt"><tbody>'+dn.map((m,i)=>withMatch(m,()=>{const a=calc(M.inn[0]),b=M.inn[1]?calc(M.inn[1]):null;
+          return `<tr><td>${i+1}</td><td style="text-align:left"><b>${esc(team(M.inn[0].bat).name)}</b> ${a.runs}/${a.wk} (${ov(a.legal)})${b?` · <b>${esc(team(M.inn[1].bat).name)}</b> ${b.runs}/${b.wk} (${ov(b.legal)})`:''}<br>${esc(m.result||'')}</td></tr>`})).join('')+'</tbody></table>';
+        const keepT=ui.vT;ui.vT=tid;body+='<h2>पॉइंट्स टेबल</h2>'+renderPts()+'<h2>आकडेवारी</h2>'+renderStats();ui.vT=keepT;
+      }else{
+        body=head+dn.map((m,i)=>`<div class="pm"><h2>सामना ${i+1}: ${esc(m.A.name)} vs ${esc(m.B.name)}</h2><div><b>${esc(m.result||'')}</b> · ${new Date(m.created).toLocaleDateString('mr-IN')}</div>`+withMatch(m,()=>M.inn.map((x,k)=>scorecard(x,k)).join(''))+'</div>').join('');
+      }
+    }finally{done=keep}
+  }
+  printDoc(body,t.name+' '+t.year);
+}
+function printDoc(html,title){
+  let el=document.getElementById('printArea');if(!el){el=document.createElement('div');el.id='printArea';document.body.appendChild(el)}
+  el.innerHTML=html+`<div class="pf">Digambar Parab Live Sports · परब एंटरप्रायझेस · ${new Date().toLocaleDateString('mr-IN')}</div>`;
+  const ot=document.title;document.title=title;document.body.classList.add('printing');
+  const end=()=>{document.body.classList.remove('printing');document.title=ot;window.removeEventListener('afterprint',end)};
+  window.addEventListener('afterprint',end);setTimeout(()=>{try{window.print()}catch(e){end();alertBox('या फोनवर प्रिंट उघडले नाही.')}},100);
 }
 function tSplit(t){
   const sp=splitOf(t);
