@@ -79,12 +79,12 @@ select.tsel{background:#fff}
 .lockcard{background:#102857;border:1.5px solid var(--gold);border-radius:16px;padding:12px 14px}
 select.tsel{height:46px;font-weight:700;font-size:16px}
 select.mini{height:32px;width:auto;font-size:13px;padding:0 6px;margin-left:4px}
-.mh{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:18px;margin:6px 0}
+.mh{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:40px;margin:6px 0}
 .mhc{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%;position:relative;min-width:0}
 .mhb{flex:1;border-radius:4px 4px 0 0;position:relative;min-height:0}
 .mhb span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;color:var(--ink);font-weight:700}
-.mhb i,.wdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid #fff}
-.mhb i{position:absolute;top:2px;left:50%;transform:translateX(-50%)}
+.mhb i,.wdot{display:inline-block;padding:1px 5px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;font-style:normal;line-height:14px}
+.mhb i{position:absolute;top:-36px;left:50%;transform:translateX(-50%);white-space:nowrap}
 .mhx{position:absolute;bottom:-18px;left:0;right:0;text-align:center;font-size:11px;color:var(--soft)}
 .mh{margin-bottom:22px}
 .pbar{height:8px;background:#EEF1F7;border-radius:4px;overflow:hidden;margin:3px 0 6px}.pbar div{height:100%;border-radius:4px}
@@ -330,8 +330,8 @@ function matchCharts(){
   const max=Math.max(6,...data.map(d=>Math.max(0,...d.o)));
   const n=Math.max(M.overs,...data.map(d=>d.o.length));
   let h=`<div class="white"><b style="font-size:17px">ओव्हरनुसार रन</b><div class="mh">`;
-  for(let i=0;i<n;i++){h+=`<div class="mhc">`;data.forEach(d=>{const v=d.o[i];h+=`<div class="mhb" style="height:${v==null?0:Math.max(3,v/max*100)}%;background:${esc(d.t.color)}" title="${v||0}">${d.w[i]?'<i></i>':''}${v!=null?`<span>${v}</span>`:''}</div>`});h+=`<div class="mhx">${i+1}</div></div>`}
-  h+=`</div><div class="tn" style="gap:14px;font-size:13px">${data.map(d=>`<span class="tn" style="gap:5px">${badge(d.t,16)}${esc(d.t.name)}</span>`).join('')}<span class="tn" style="gap:5px"><i class="wdot"></i>विकेट</span></div></div>`;
+  for(let i=0;i<n;i++){h+=`<div class="mhc">`;data.forEach(d=>{const v=d.o[i];h+=`<div class="mhb" style="height:${v==null?0:Math.max(3,v/max*100)}%;background:${esc(d.t.color)}" title="${v||0}">${d.w[i]?`<i>${d.w[i]}W</i>`:''}${v!=null?`<span>${v}</span>`:''}</div>`});h+=`<div class="mhx">${i+1}</div></div>`}
+  h+=`</div><div class="tn" style="gap:14px;font-size:13px">${data.map(d=>`<span class="tn" style="gap:5px">${badge(d.t,16)}${esc(d.t.name)}</span>`).join('')}<span class="tn" style="gap:5px"><i class="wdot">W</i>त्या ओव्हरमधील विकेट्स</span></div></div>`;
   M.inn.forEach((inn,k)=>{const p=partnerships(inn);if(!p.length)return;const mx=Math.max(1,...p.map(x=>x.r));
     h+=`<div class="white"><b style="font-size:16px">भागीदारी · ${esc(team(inn.bat).name)}</b>${p.map(x=>`<div style="font-size:14px"><div style="display:flex;justify-content:space-between"><span>${x.n}. ${x.pair.map(esc).join(' – ')}${x.live?' *':''}</span><b>${x.r} (${x.b})</b></div><div class="pbar"><div style="width:${x.r/mx*100}%;background:${esc(team(inn.bat).color)}"></div></div></div>`).join('')}</div>`});
   return h;
