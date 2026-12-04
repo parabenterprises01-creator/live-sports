@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="mr">
+<html lang="mr" translate="no" class="notranslate">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0B1F4B">
+<meta name="google" content="notranslate">
+<script src="https://accounts.google.com/gsi/client" async></script>
 <meta name="description" content="कोंकणातील स्थानिक क्रिकेट सामन्यांचे लाइव्ह स्कोअर. परब एंटरप्रायझेसची सेवा.">
 <title>Digambar Parab Live Sports</title>
 <link rel="manifest" href="manifest.json">
@@ -865,8 +867,9 @@ restartPop();render();
 
 </script>
 <script type="module">
+const GCID="1096057253169-h90u9ai57b2da20s77blmomo647bcrpf.apps.googleusercontent.com";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signInWithCredential,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,doc,setDoc,getDoc,deleteDoc,collection,query,where,onSnapshot,getDocs,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyCmKiF__WAiudLZXWFqmyBfBAubQlShZ4Y",authDomain:"digambar-parab-live-sports.firebaseapp.com",projectId:"digambar-parab-live-sports",storageBucket:"digambar-parab-live-sports.firebasestorage.app",messagingSenderId:"1096057253169",appId:"1:1096057253169:web:4acec2929f27a07243d410"};
 const app=initializeApp(firebaseConfig);
@@ -876,8 +879,22 @@ const prov=new GoogleAuthProvider();prov.setCustomParameters({prompt:'select_acc
 const Q=(c,w)=>query(collection(db,c),...(w||[]).map(x=>where(x[0],x[1],x[2])));
 const rows=s=>s.docs.map(d=>Object.assign({},d.data(),{_id:d.id}));
 window.FB={
-  login(){return signInWithPopup(auth,prov).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return signInWithRedirect(auth,prov);if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')alertBox('लॉगिन झाले नाही: '+e.code)})},
-  logout(){return signOut(auth)},
+  login(){
+    const popup=()=>signInWithPopup(auth,prov).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return signInWithRedirect(auth,prov);if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')alertBox('लॉगिन झाले नाही: '+e.code)});
+    const g=window.google&&google.accounts&&google.accounts.id;
+    if(!g||window._gTried)return popup();
+    window._gTried=true;
+    let done=false;const fb=()=>{if(!done){done=true;popup()}};
+    try{
+      g.initialize({client_id:GCID,use_fedcm_for_prompt:true,auto_select:false,cancel_on_tap_outside:true,itp_support:true,context:'signin',
+        callback:r=>{done=true;window._gTried=false;signInWithCredential(auth,GoogleAuthProvider.credential(r.credential)).catch(e=>{alertBox('लॉगिन झाले नाही: '+(e.code||e.message))})}});
+      g.prompt(n=>{try{
+        if(n.isNotDisplayed&&n.isNotDisplayed())return fb();
+        if(n.isSkippedMoment&&n.isSkippedMoment()){const r=n.getSkippedReason&&n.getSkippedReason();if(r!=='user_cancel'&&r!=='tap_outside')fb();else done=true}
+      }catch(e){}});
+    }catch(e){fb()}
+  },
+  logout(){try{google.accounts.id.disableAutoSelect()}catch(e){}return signOut(auth)},
   set(c,id,data,merge){return setDoc(doc(db,c,id),data,merge?{merge:true}:{})},
   del(c,id){return deleteDoc(doc(db,c,id))},
   async q(c,w){return rows(await getDocs(Q(c,w)))},
