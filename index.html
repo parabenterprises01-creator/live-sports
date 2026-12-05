@@ -84,6 +84,18 @@ h3{margin:0;font-size:17px}
 .seal{display:flex;gap:12px;align-items:center;border:2px solid #0B1F4B;border-radius:12px;padding:10px 12px;margin-top:8px;max-width:520px;break-inside:avoid;font-size:12px;line-height:1.5}.seal img{height:54px;background:#fff;border-radius:6px}.seal b{font-size:15px;color:#0B1F4B}
 .wa{display:block;text-align:center;background:#25D366;color:#fff;font-weight:800;border-radius:14px;padding:12px;margin:10px 0 6px;text-decoration:none}
 .white .ghost{color:#0B1F4B;border-color:#4A68A8;margin-top:8px}.warnbox{background:#FFF3D6;color:#7A4B00;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;margin:4px 0 2px}
+.bpop{position:fixed;left:50%;top:34%;transform:translate(-50%,-50%);z-index:60;pointer-events:none}
+.bp-in{display:flex;flex-direction:column;align-items:center;padding:14px 22px;border-radius:22px;color:#fff;box-shadow:0 12px 34px rgba(0,0,0,.45);animation:bpIn 1.9s cubic-bezier(.2,1.4,.4,1) forwards;text-align:center;min-width:120px}
+.bp-ring{width:92px;height:92px;border-radius:50%;border:4px solid rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 6px rgba(255,255,255,.15)}.bp-big{font-size:52px;font-weight:800;line-height:1;letter-spacing:-1px}.bpop.wide .bp-ring{width:auto;min-width:92px;padding:0 16px;border-radius:46px}.bpop.wide .bp-big{font-size:34px}.bp-tx{font-size:24px;font-weight:800;margin-top:2px}.bp-sp{font-size:14px;font-weight:700;margin-top:4px;background:rgba(255,255,255,.2);padding:2px 10px;border-radius:9px}
+.bpop.run .bp-in{background:linear-gradient(135deg,#2BA84A,#1E7F39)}.bpop.ex .bp-in{background:linear-gradient(135deg,#1E6FD9,#164FA3)}
+.bpop.four .bp-in{background:linear-gradient(135deg,#F2C230,#F2A541);color:#2A1A00}.bpop.four .bp-ring{width:108px;height:108px;border-color:#2A1A00}.bpop.four .bp-big{font-size:66px}
+.bpop.six .bp-in{background:linear-gradient(135deg,#FF7A1A,#8E44C9)}.bpop.six .bp-ring{width:120px;height:120px}.bpop.six .bp-big{font-size:76px}.bpop.six .bp-tx{font-size:30px}
+.bpop.wk .bp-in{background:linear-gradient(135deg,#E5484D,#A3171C)}.bpop.wk .bp-big{font-size:34px}
+.bpop.dot .bp-in{background:rgba(60,70,90,.85);padding:6px 16px;min-width:0;animation-duration:.9s}.bpop.dot .bp-ring{width:44px;height:44px;border-width:2px}.bpop.dot .bp-big{font-size:24px}
+.bpop i{position:absolute;left:50%;top:50%;width:9px;height:14px;border-radius:2px;animation:conf 1.6s ease-out forwards}
+@keyframes bpIn{0%{transform:scale(.3);opacity:0}18%{transform:scale(1.12);opacity:1}30%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9) translateY(-14px)}}
+@keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
+@media (prefers-reduced-motion:reduce){.bp-in{animation:bpFade 1.9s linear forwards}.bpop i{display:none}@keyframes bpFade{0%,80%{opacity:1}100%{opacity:0}}}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -296,7 +308,7 @@ function pickTourFirst(){return empty('वर टूर्नामेंट न
 function liveCard(){
   let h='';const inn=cur(),S=calc(inn),bt=team(inn.bat),bl=team(inn.bowl);
   const first=M.inn.length>1?calc(M.inn[0]):null;
-  if(M.status==='live'&&S.needBowler&&S.legal>0&&!S.done)h+=adBox(pickAd('A2',M.tid,M.id),`ओव्हर ${S.legal/6} संपली · ओव्हर ब्रेक`);
+  if(M.status==="live"&&S.needBowler&&S.legal>0&&S.legal%6===0&&!S.done)h+=adBox(pickAd("A2",M.tid,M.id),`ओव्हर ${S.legal/6} संपली · ओव्हर ब्रेक`);
   if(S.last&&S.last.k==='ball'&&!S.last.out&&(S.last.r===6||S.last.r===4)&&M.status==='live'){
     const sp=spFor(M.id,S.last.r===6?'six':'four');
     h+=`<div class="flash">${S.last.r===6?'षटकार!':'चौकार!'}${sp?` · हा ${S.last.r===6?'षटकार':'चौकार'} ${esc(sp.shop)} तर्फे`:''}</div>`;
@@ -1048,7 +1060,35 @@ window.onUser=async function(u){
   else M=null;
   render();
 };
-window.onLive=function(a){live=a.sort((x,y)=>y.created-x.created);if(tab==='l')render()};
+const evCnt={};
+function lastBall(m){const inn=(m.inn||[])[m.inn.length-1];if(!inn)return null;const ev=inn.events||[];for(let i=ev.length-1;i>=0;i--)if(ev[i].k==='ball')return ev[i];return null}
+function ballCount(m){return (m.inn||[]).reduce((n,i)=>n+(i.events||[]).filter(e=>e.k==='ball').length,0)}
+window.onLive=function(a){
+  live=a.sort((x,y)=>y.created-x.created);
+  const fresh=[];live.forEach(m=>{const c=ballCount(m);if(evCnt[m.id]!==undefined&&c>evCnt[m.id])fresh.push(m);evCnt[m.id]=c});
+  if(tab==='l')render();
+  if(tab==='l'&&sub==='live'){const m=fresh.find(x=>x.id===liveSel);if(m)try{ballPop(m,lastBall(m))}catch(e){}}
+};
+function ballPop(m,e){
+  if(!e)return;let big='',tx='',cls='',conf=false,spk=null;
+  if(e.out){big='बाद';tx=e.out.who||'विकेट';cls='wk'}
+  else if(e.t==='wd'){big='वाइड';tx='+'+(1+(e.r||0))+' धाव';cls='ex'}
+  else if(e.t==='bye'||e.t==='lb'){big='+'+(e.r||0);tx=e.t==='bye'?'बाय':'लेग-बाय';cls='ex'}
+  else{const r=e.r||0;
+    if(r===4){big='4';tx='चौकार';cls='four';spk='four'}
+    else if(r===6){big='6';tx='षटकार';cls='six';conf=true;spk='six'}
+    else if(r===0){big=e.t==='nb'?'नो-बॉल':'0';tx=e.t==='nb'?'+1 धाव':'';cls=e.t==='nb'?'ex':'dot'}
+    else{big='+'+r;tx=e.t==='nb'?'नो-बॉल · +'+(1+r):(r===1?'धाव':'धावा');cls='run'}
+    if(e.t==='nb'&&(r===4||r===6))tx+=' · नो-बॉल';
+  }
+  const sp=spk&&spFor(m.id,spk);
+  const el=document.createElement('div');el.className='bpop '+cls+(big.length>2?' wide':'');
+  el.innerHTML=`<div class="bp-in"><div class="bp-ring"><span class="bp-big">${esc(big)}</span></div>${tx?`<div class="bp-tx">${esc(tx)}</div>`:''}${sp?`<div class="bp-sp">${esc(sp.shop)} तर्फे</div>`:''}</div>`+
+    (conf?Array.from({length:18},(_,i)=>`<i style="--x:${Math.round(Math.cos(i/18*6.283)*(90+i%3*30))}px;--y:${Math.round(Math.sin(i/18*6.283)*(70+i%4*25))}px;background:${['#F2A541','#E5484D','#2BA84A','#8E44C9','#1E6FD9','#F2C230'][i%6]}"></i>`).join(''):'');
+  document.querySelectorAll('.bpop').forEach(x=>x.remove());document.body.appendChild(el);
+  setTimeout(()=>el.remove(),cls==='dot'?900:1900);
+}
+
 window.onAds=function(a){ads=a.sort((x,y)=>y.created-x.created);render()};
 window.onSponsors=function(a){sponsors=a;render()};
 window.onCfg=function(c){if(c){cfg=Object.assign(cfg,c);restartPop()}};
