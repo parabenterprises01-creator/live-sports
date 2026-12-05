@@ -77,6 +77,7 @@ h3{margin:0;font-size:17px}
 #printArea .pm{break-before:page}#printArea .pm:first-of-type{break-before:auto}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #ddd;padding:3px 4px}
 #printArea .kpis div{border:1px solid #ccc;color:#000}#printArea .pf{margin-top:14px;font-size:10px;color:#666;text-align:center}}
 .gbtn{display:flex;justify-content:center;min-height:44px;margin-top:10px}
+.edbox{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.edbox .ghost{margin-top:6px}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -621,11 +622,54 @@ function tSplit(t){
 function saveSplit(){const t=curTour(),sp=readSplit();if(!sp)return;const r=readRates(['A1','A2','A3','A4','A5'],'r');if(!r)return;t.split=sp;t.rates=r;t.approved=true;t.approvedAt=Date.now();saveTour(t).then(()=>alertBox('टक्केवारी आणि दर निश्चित झाले.')).catch(err)}
 function tTeams(t){
   const teams=t.teams||[];
-  return `<div class="card list"><h3>संघ (${teams.length})</h3>${teams.map((x,i)=>`<div class="it"><span class="tn">${badge(x,22)}<b>${esc(x.name)}</b></span><button class="smallb red" onclick="delTeam(${i})">${ui.delT===i?'खात्री? पुन्हा दाबा':'काढा'}</button></div><div class="hint" style="padding-bottom:6px">${esc(x.players||'खेळाडू भरलेले नाहीत')}</div>`).join('')}
+  return `<div class="card list"><h3>संघ (${teams.length})</h3>${teams.map((x,i)=>ui.eT===i?teamEditor(x,i):`<div class="it"><span class="tn">${badge(x,22)}<b>${esc(x.name)}</b></span><button class="smallb" onclick="editTeam(${i})">✏️ बदला</button><button class="smallb red" onclick="delTeam(${i})">${ui.delT===i?'खात्री? पुन्हा दाबा':'काढा'}</button></div><div class="hint" style="padding-bottom:6px">${esc(x.players||'खेळाडू भरलेले नाहीत')}</div>`).join('')}
   <label>नवीन संघाचे नाव<input id="nTn"></label>${colorSw(newTeamColor,'pickNT')}
   <label>खेळाडू (स्वल्पविरामाने)<input id="nTp" placeholder="राहुल, संदीप, अमित…"></label><button class="big" onclick="addTeam()">संघ जोडा</button></div>`;
 }
 function pickNT(c){newTeamColor=c;render()}
+let eTeamColor=null;
+function editTeam(i){ui.eT=i;eTeamColor=null;render()}
+function pickET(c){eTeamColor=c;render()}
+function teamEditor(x,i){const c=eTeamColor||x.color;
+  return `<div class="edbox"><label>संघाचे नाव<input id="eTmN" value="${esc(x.name)}"></label>${colorSw(c,'pickET')}
+  <label>खेळाडू (स्वल्पविरामाने)<input id="eTmP" value="${esc(x.players||'')}"></label>
+  <div class="hint">नवीन नाव या टूर्नामेंटच्या सगळ्या सामन्यांत दिसेल. जुन्या स्कोअरकार्डमधील खेळाडूंची नावे तशीच राहतील.</div>
+  <button class="big" onclick="saveTeam(${i})">${armTxt('eT'+i,'सेव्ह करा')}</button><button class="ghost" onclick="ui.eT=null;render()">रद्द</button></div>`}
+function emailEditor(id,e,fn,cancel){return `<div class="edbox"><label>बरोबर Gmail<input id="${id}" type="email" value="${esc(e)}"></label><button class="big" onclick="${fn}('${esc(e)}')">${armTxt(id+e,'सेव्ह करा')}</button><button class="ghost" onclick="${cancel}">रद्द</button></div>`}
+async function syncMatches(tid,fn){const ms=await window.FB.q('matches',[['tid','==',tid]]);for(const m of ms){const ch=fn(m);if(ch)await window.FB.set('matches',m._id||m.id,ch,true)}}
+async function saveTeam(i){
+  const t=curTour(),old=t.teams[i],n=val('eTmN').trim(),p=val('eTmP');if(!n){alertBox('संघाचे नाव टाका.');return}
+  if(t.teams.some((x,k)=>k!==i&&x.name===n)){alertBox('या नावाचा संघ आधीच आहे.');return}
+  if(!arm('eT'+i))return;
+  const nu=Object.assign({},old,{name:n,letter:n.charAt(0),color:eTeamColor||old.color,players:p});
+  try{t.teams[i]=nu;await saveTour(t);
+    await syncMatches(t.id,m=>{const o={};['A','B'].forEach(k=>{if(m[k]&&m[k].name===old.name)o[k]=Object.assign({},m[k],{name:nu.name,letter:nu.letter,color:nu.color},m.status==='scheduled'?{players:nu.players}:{})});return Object.keys(o).length?o:null});
+    ui.eT=null;alertBox('संघ बदलला.');loadTourData(t.id);
+  }catch(e){err(e)}
+}
+async function saveTS(old){
+  const t=curTour(),e=val('eSc').toLowerCase().trim();if(!EM.test(e)){alertBox('बरोबर Gmail टाका.');return}
+  if(e!==old&&(t.scorers||[]).includes(e)){alertBox('हा स्कोअरर आधीच आहे.');return}
+  if(!arm('eSc'+old))return;
+  try{t.scorers=(t.scorers||[]).map(x=>x===old?e:x);await saveTour(t);
+    await syncMatches(t.id,m=>m.scorer===old&&m.status!=='done'?{scorer:e}:null);
+    ui.eS=null;alertBox('स्कोअररचा ईमेल बदलला.');loadTourData(t.id);
+  }catch(x){err(x)}
+}
+async function saveOrg(old){
+  const t=curTour(),e=val('eOr').toLowerCase().trim();if(!EM.test(e)){alertBox('बरोबर Gmail टाका.');return}
+  if(!arm('eOr'+old))return;
+  try{t.orgs=[...new Set(orgsOf(t).map(x=>x===old?e:x))];t.org=t.orgs[0];await saveTour(t);
+    await syncMatches(t.id,m=>m.org===old?{org:e}:null);ui.eO=null;alertBox('आयोजकाचा ईमेल बदलला.');render();
+  }catch(x){err(x)}
+}
+async function saveTourInfo(){
+  const t=curTour(),n=val('eTn').trim(),y=+val('eTy')||t.year,v=val('eTv').trim();if(!n){alertBox('नाव टाका.');return}
+  if(!arm('eTour'))return;
+  try{t.name=n;t.year=y;t.village=v;await saveTour(t);
+    await syncMatches(t.id,m=>(m.tour!==n||m.year!==y)?{tour:n,year:y}:null);ui.eTour=false;alertBox('माहिती बदलली.');render();
+  }catch(x){err(x)}
+}
 function addTeam(){
   const t=curTour(),n=val('nTn');if(!n){alertBox('संघाचे नाव टाका.');return}
   if((t.teams||[]).some(x=>x.name===n)){alertBox('या नावाचा संघ आधीच आहे.');return}
@@ -658,7 +702,7 @@ function addFix(){
 function delFix(id){if(!arm('fx'+id))return;window.FB.del('matches',id).then(()=>loadTourData(ui.tour)).catch(err)}
 function chScorer(id,s){if(!s)return;window.FB.set('matches',id,{scorer:s},true).then(()=>loadTourData(ui.tour)).catch(err)}
 function tPeople(t){
-  return `<div class="card list"><h3>स्कोअरर (${(t.scorers||[]).length})</h3>${(t.scorers||[]).map(e=>`<div class="it"><span>${esc(e)}</span><button class="smallb red" onclick="delTS('${esc(e)}')">${ui.delS===e?'खात्री? पुन्हा दाबा':'काढा'}</button></div>`).join('')||'<div class="hint">अजून स्कोअरर नाही.</div>'}
+  return `<div class="card list"><h3>स्कोअरर (${(t.scorers||[]).length})</h3>${(t.scorers||[]).map(e=>ui.eS===e?emailEditor('eSc',e,'saveTS','ui.eS=null;render()'):`<div class="it"><span>${esc(e)}</span><button class="smallb" onclick="ui.eS='${esc(e)}';render()">✏️</button><button class="smallb red" onclick="delTS('${esc(e)}')">${ui.delS===e?'खात्री? पुन्हा दाबा':'काढा'}</button></div>`).join('')||'<div class="hint">अजून स्कोअरर नाही.</div>'}
   <label>नवीन स्कोअरर Gmail<input id="pSc" type="email" placeholder="scorer@gmail.com"></label><button class="big" onclick="addTS()">स्कोअरर जोडा</button>
   <div class="hint">हे स्कोअरर फक्त या टूर्नामेंटच्या सामन्यांसाठी आहेत.</div></div>
   <div class="card"><h3>देणगी</h3><label>गावचे मंदिर (${splitOf(t).temple}%)<input id="pTm" value="${esc(t.temple||'')}"></label><label>ग्रामपंचायत (${splitOf(t).gp}%)<input id="pTg" value="${esc(t.gp||'')}"></label><button class="big" onclick="saveTemple()">सेव्ह करा</button></div>
@@ -793,9 +837,11 @@ function openATour(id){ui.atour=id;window.FB.q('matches',[['tid','==',id]]).then
 function adminTour(t){
   const sp=splitOf(t),bl=(A_.billing||[]).filter(b=>b.tid===t.id),orgs=orgsOf(t);
   return `<button class="ghost" onclick="ui.atour=null;render()">← सगळ्या टूर्नामेंट्स</button>
-  <div class="white"><b style="font-size:20px">${esc(t.name)} ${t.year}</b><span class="m">${esc(t.village||'')} · ${(t.teams||[]).length} संघ · ${(t.scorers||[]).length} स्कोअरर</span></div>
+  ${ui.eTour?`<div class="card"><h3>टूर्नामेंटची माहिती बदला</h3><label>नाव<input id="eTn" value="${esc(t.name)}"></label><label>वर्ष<input id="eTy" type="number" value="${t.year}"></label><label>गाव / मैदान<input id="eTv" value="${esc(t.village||'')}"></label>
+  <button class="big" onclick="saveTourInfo()">${armTxt('eTour','सेव्ह करा')}</button><button class="ghost" onclick="ui.eTour=false;render()">रद्द</button></div>`
+  :`<div class="white"><b style="font-size:20px">${esc(t.name)} ${t.year}</b><span class="m">${esc(t.village||'')} · ${(t.teams||[]).length} संघ · ${(t.scorers||[]).length} स्कोअरर</span><button class="smallb" style="margin-top:8px" onclick="ui.eTour=true;render()">✏️ माहिती बदला</button></div>`}
   <div class="card"><h3>प्रकार</h3><div class="tabs sty">${['over','under'].map(x=>`<button class="${styOf(t)===x?'on':''}" onclick="setStyle('${t.id}','${x}')">${STY[x]}</button>`).join('')}</div></div>
-  <div class="card list"><h3>आयोजक</h3>${orgs.map(e=>`<div class="it"><span>${esc(e)}</span>${orgs.length>1?`<button class="smallb red" onclick="delOrg('${esc(e)}')">काढा</button>`:''}</div>`).join('')}
+  <div class="card list"><h3>आयोजक</h3>${orgs.map(e=>ui.eO===e?emailEditor('eOr',e,'saveOrg','ui.eO=null;render()'):`<div class="it"><span>${esc(e)}</span><button class="smallb" onclick="ui.eO='${esc(e)}';render()">✏️</button>${orgs.length>1?`<button class="smallb red" onclick="delOrg('${esc(e)}')">काढा</button>`:''}</div>`).join('')}
   <label>नवीन आयोजक Gmail<input id="pOr" type="email"></label><button class="big" onclick="addOrg()">आयोजक जोडा</button></div>
   <div class="card"><h3>उत्पन्नाची टक्केवारी</h3>${splitInputs(sp)}<h3 style="margin-top:8px">जाहिरातींचे दरपत्रक</h3>${rateInputs(Object.assign({},DRATES,t.rates||{}),['A1','A2','A3','A4','A5'],'r')}${t.rates?'':'<div class="hint" style="color:var(--gold)">या टूर्नामेंटचे दर अजून निश्चित नाहीत. सेव्ह केल्यावरच आयोजक जाहिराती नोंदवू शकेल.</div>'}<button class="big" onclick="saveSplit()">टक्केवारी आणि दर निश्चित करा</button></div>`+settleCard(t,bl,(A_.settle||[]).find(s=>s._id===t.id))+delTourCard(t,bl);
 }
