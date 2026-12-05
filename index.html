@@ -539,33 +539,11 @@ function adminStats(){
 
 /* ---------- स्कोअरिंग ---------- */
 function cur(){return M.inn[M.inn.length-1]}
-function renderSetup(){
-  const sw=k=>colorSw(tmpColor[k],`pickC${k}`);
-  return `<div class="card"><h3>नवीन सामना (टूर्नामेंटशिवाय)</h3>
-  <label>टूर्नामेंट / सामन्याचे नाव<input id="fT" value="मैत्रीपूर्ण सामना"></label>
-  <div class="row"><label>वर्ष<input id="fY" type="number" value="${new Date().getFullYear()}"></label>
-  <label>ओव्हर्स<select id="fO">${[5,6,7,8,10,12].map(o=>`<option ${o===6?'selected':''}>${o}</option>`).join('')}</select></label>
-  <label>खेळाडू/संघ<input id="fP" type="number" value="11"></label></div>
-  <label>संघ 1 चे नाव<input id="fAn"></label>${sw('A')}
-  <label>संघ 1 चे खेळाडू (स्वल्पविरामाने, ऐच्छिक)<input id="fAp"></label>
-  <label>संघ 2 चे नाव<input id="fBn"></label>${sw('B')}
-  <label>संघ 2 चे खेळाडू (ऐच्छिक)<input id="fBp"></label>
-  ${tossFields('संघ 1','संघ 2')}
-  <button class="big" onclick="startFree()">पुढे: सलामीचे फलंदाज</button><button class="ghost" onclick="ui.free=false;render()">← मागे</button></div>`;
-}
 function pickCA(c){tmpColor.A=c;render()}
 function pickCB(c){tmpColor.B=c;render()}
 function tossFields(a,b){return `<div class="row"><label>टॉस कोणी जिंकला<select id="fW"><option value="A">${esc(a)}</option><option value="B">${esc(b)}</option></select></label>
   <label>निर्णय<select id="fC"><option value="bat">फलंदाजी</option><option value="bowl">गोलंदाजी</option></select></label></div>`}
 function applyToss(){M.toss={w:val('fW'),c:val('fC')};const bf=M.toss.c==='bat'?M.toss.w:(M.toss.w==='A'?'B':'A');M.next={bat:bf,bowl:bf==='A'?'B':'A'};M.status='openers'}
-function startFree(){
-  const An=val('fAn')||'संघ 1',Bn=val('fBn')||'संघ 2';
-  if(tmpColor.A===tmpColor.B){alertBox('दोन्ही संघांना वेगळे रंग निवडा.');return}
-  M={id:gid('m'),tid:null,tour:val('fT')||'सामना',year:+val('fY')||new Date().getFullYear(),overs:+val('fO')||6,per:Math.max(2,+val('fP')||11),
-    A:{name:An,color:tmpColor.A,letter:An.charAt(0),players:val('fAp')},B:{name:Bn,color:tmpColor.B,letter:Bn.charAt(0),players:val('fBp')},
-    inn:[],created:Date.now(),scorer:mail(),org:mail(),date:''};
-  applyToss();ui.free=false;save();render();
-}
 function renderMyMatches(){
   let h=`<div class="card list"><h3>माझे सामने</h3>`;
   const l=sortFx(mine.filter(m=>m.status!=='done')),g={};
@@ -781,11 +759,6 @@ function printDoc(html,title){
   const ot=document.title;document.title=title;document.body.classList.add('printing');
   const end=()=>{document.body.classList.remove('printing');document.title=ot;window.removeEventListener('afterprint',end)};
   window.addEventListener('afterprint',end);setTimeout(()=>{try{window.print()}catch(e){end();alertBox('या फोनवर प्रिंट उघडले नाही.')}},100);
-}
-function tSplit(t){
-  const sp=splitOf(t);
-  return `<div class="card"><h3>उत्पन्नाची टक्केवारी (फक्त ॲडमिन)</h3>${splitInputs(sp)}<div class="hint">आयोजकाला ही टक्केवारी फक्त दिसते, बदलता येत नाही. ${t.approvedAt?'निश्चित: '+new Date(t.approvedAt).toLocaleDateString('mr-IN'):''}</div>
-  <button class="big" onclick="saveSplit()">टक्केवारी निश्चित करा</button></div>`;
 }
 function saveSplit(){const t=curTour(),sp=readSplit();if(!sp)return;const r=readRates(['A1','A2','A3','A4','A5'],'r');if(!r)return;if(JSON.stringify(t.rates||{})!==JSON.stringify(r))t.ratesAt=Date.now();t.split=sp;t.rates=r;t.approved=true;t.approvedAt=t.approvedAt||Date.now();saveTour(t).then(()=>alertBox('टक्केवारी आणि दर निश्चित झाले.')).catch(err)}
 function tTeams(t){
