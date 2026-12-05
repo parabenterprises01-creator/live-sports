@@ -344,6 +344,39 @@ const NWHY={rain:'पावसामुळे',light:'खराब प्रक�
 const NNEXT={new:'नवीन वेळ निवडा',later:'नवीन वेळ नंतर कळवली जाईल',never:'हा सामना पुन्हा होणार नाही'};
 const NRES={share:'गुण वाटून – प्रत्येकी 1 गुण',wo:'वॉकओव्हर – एका संघाला विजय (2 गुण)',none:'या सामन्याचे गुण नाहीत'};
 let cancelled=[];const tFx={};
+function isPh(x){return !!(x&&x.ph)}
+function phTeam(lbl){return {name:lbl,color:'#8A94A6',letter:'?',ph:1,players:''}}
+function isLeague(m){return !m.stage||m.stage==='league'}
+function winSide(m){
+  if(m.status==='cancelled'&&m.notice&&m.notice.res==='wo')return m.notice.wo==='B'?'B':'A';
+  if(m.status!=='done'||!m.inn||m.inn.length<2)return null;
+  return withMatch(m,()=>{const a=calc(M.inn[0]),b=calc(M.inn[1]);return b.runs>a.runs?M.inn[1].bat:a.runs>b.runs?M.inn[0].bat:null});
+}
+function fxNo(list,id){const i=sortFx(list).findIndex(x=>x.id===id);return i<0?'?':i+1}
+function srcLabel(src,list){if(!src)return 'TBD';
+  if(src.k==='rank')return 'गुणतालिका क्र. '+src.n;
+  if(src.k==='win'||src.k==='lose'){const m=list.find(x=>x.id===src.mid);if(!m)return 'TBD';const end=src.k==='win'?' विजेता':' पराभूत';
+    if(isLeague(m))return 'सामना '+fxNo(list,src.mid)+end;const same=sortFx(list.filter(x=>x.stage===m.stage));
+    return STAGES[m.stage]+(same.length>1?' '+(same.findIndex(x=>x.id===m.id)+1):'')+end}
+  return 'TBD'}
+function resolveSrc(src,list,t){
+  if(!src||src.k==='tbd')return null;
+  if(src.k==='win'||src.k==='lose'){const m=list.find(x=>x.id===src.mid);if(!m||isPh(m.A)||isPh(m.B))return null;const w=winSide(m);if(!w)return null;
+    const k=src.k==='win'?w:(w==='A'?'B':'A');return m[k]}
+  if(src.k==='rank'){const lg=list.filter(isLeague);if(!lg.length||lg.some(m=>m.status!=='done'&&m.status!=='cancelled'))return null;
+    const rows=pointsTable(t,lg.filter(m=>m.status==='done'),lg.filter(m=>m.status==='cancelled')),i=src.n-1;if(!rows[i])return null;
+    const same=r=>r&&r.pts===rows[i].pts&&Math.abs(r.nrr-rows[i].nrr)<1e-9;if(same(rows[i-1])||same(rows[i+1]))return null;
+    const tm=(t.teams||[]).find(x=>x.name===rows[i].team.name)||rows[i].team;return tm}
+  return null}
+function relabel(list){list.forEach(m=>['A','B'].forEach(k=>{if(isPh(m[k])&&m['src'+k])m[k]=Object.assign({},m[k],{name:srcLabel(m['src'+k],list)})}));return list}
+function fxPatches(list,t){const out=[];
+  list.forEach(m=>{if(m.status!=='scheduled')return;const o={};
+    ['A','B'].forEach(k=>{const sk='src'+k;if(isPh(m[k])&&m[sk]){const r=resolveSrc(m[sk],list,t);if(r&&!isPh(r))o[k]=r}});
+    if(Object.keys(o).length)out.push([m.id,o])});return out}
+function viewFx(m){if(!isPh(m.A)&&!isPh(m.B))return m;const c=tFx[m.tid];if(c){const r=c.l.find(x=>x.id===m.id);if(r)m=Object.assign({},m,{A:r.A,B:r.B})}const t=tours.find(x=>x.id===m.tid)||(curTourSafe()&&curTourSafe().id===m.tid?curTourSafe():null);
+  if(!c||!t)return m;const p=fxPatches(c.l,t).find(x=>x[0]===m.id);return p?Object.assign({},m,p[1]):m}
+function curTourSafe(){try{return typeof curTour==='function'?curTour():null}catch(e){return null}}
+async function autoFill(list,t){const ps=fxPatches(list,t);for(const [id,o] of ps){try{await window.FB.set('matches',id,o,true);const m=list.find(x=>x.id===id);if(m)Object.assign(m,o)}catch(e){}}return ps.length}
 function stagePill(m){return m.stage&&STAGES[m.stage]?`<span class="pill stg">${STAGES[m.stage]}</span>`:''}
 function noticeText(m){const n=m.notice;if(!n||!NST[n.st])return '';
   let x=`${m.A.name} vs ${m.B.name} – ${NWHY[n.why]||''} सामना ${NST[n.st]}`;
@@ -355,20 +388,21 @@ function dayKey(d){return (d||'').slice(0,10)}
 function dayLabel(k){try{return new Date(k+'T12:00').toLocaleDateString('mr-IN',{weekday:'long',day:'numeric',month:'long'})}catch(e){return k}}
 function timeOnly(d){try{return new Date(d).toLocaleTimeString('mr-IN',{hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
 function loadTFx(tid){if(!window.FB||!tid||tid==='all'||tFx[tid]&&Date.now()-tFx[tid].at<60000)return;tFx[tid]={at:Date.now(),l:tFx[tid]?tFx[tid].l:[]};
-  window.FB.q('matches',[['tid','==',tid]]).then(l=>{tFx[tid]={at:Date.now(),l};render()}).catch(()=>{})}
+  window.FB.q('matches',[['tid','==',tid]]).then(l=>{tFx[tid]={at:Date.now(),l:relabel(l)};render()}).catch(()=>{})}
 function schedStrip(){
   const t=vTour();if(!t)return '';loadTFx(t.id);const l=(tFx[t.id]||{}).l||[],now=new Date().toISOString().slice(0,16);
-  const nx=sortFx(l.filter(m=>m.status==='scheduled'&&m.date&&m.date>=now))[0];
+  const nx=sortFx(l.filter(m=>m.status==='scheduled'&&m.date&&m.date>=now))[0],nxv=nx&&viewFx(nx);
   const fin=sortFx(l.filter(m=>m.stage==='final'&&m.status!=='done'&&m.status!=='cancelled'))[0];
   const rows=[];
-  if(nx)rows.push(`<div><b>पुढचा सामना:</b> ${esc(nx.A.name)} vs ${esc(nx.B.name)} · ${esc(fmtDate(nx.date))}</div>`);
+  if(nx)rows.push(`<div><b>पुढचा सामना:</b> ${esc(nxv.A.name)} vs ${esc(nxv.B.name)} · ${esc(fmtDate(nx.date))}</div>`);
   if(fin&&fin.date)rows.push(`<div><b>अंतिम सामना:</b> ${esc(dayLabel(dayKey(fin.date)))} · ${esc(timeOnly(fin.date))}</div>`);
   if(t.prizeAt&&t.prizeAt>=now.slice(0,10))rows.push(`<div><b>बक्षीस वितरण:</b> ${esc(dayLabel(dayKey(t.prizeAt)))} · ${esc(timeOnly(t.prizeAt))}</div>`);
   const ns=l.filter(m=>m.notice&&(m.status!=='done')&&(Date.now()-(m.notice.ts||0)<3*86400000)).map(noticeBox).join('');
   return (rows.length?`<div class="sched">📅 ${esc(t.name)} ${t.year}${rows.join('')}</div>`:'')+ns;
 }
 function renderUp(){
-  const l=upcoming.filter(inT);
+  [...new Set(upcoming.filter(inT).filter(m=>isPh(m.A)||isPh(m.B)).map(m=>m.tid))].forEach(loadTFx);
+  const l=upcoming.filter(inT).map(viewFx);
   if(!l.length)return empty('आगामी सामने नाहीत','आयोजकांनी वेळापत्रक टाकले की इथे दिसेल.');
   const days=[...new Set(l.map(m=>dayKey(m.date)))].sort((a,b)=>(a||'9').localeCompare(b||'9'));
   const t=vTour(),first=t?(((tFx[t.id]||{}).l||[]).map(m=>dayKey(m.date)).filter(Boolean).sort()[0]||days.filter(Boolean)[0]):null;
@@ -392,16 +426,16 @@ function renderRes(){
   const g={};dl.forEach(a=>{const k=a.tour+' '+a.year;(g[k]=g[k]||[]).push(a)});
   return `<div class="card list"><div class="hint">कोणत्याही सामन्यावर दाबून पूर्ण स्कोअरकार्ड बघा</div>${Object.keys(g).map(k=>`<div class="grp">${esc(k)}</div>`+g[k].map(a=>`<div class="it" style="cursor:pointer" onclick="ui.old='${a.id}';render()"><span class="tn">${badge(a.A,20)}${esc(a.A.name)} <span class="m2">vs</span> ${badge(a.B,20)}${esc(a.B.name)}</span><span class="gold">›</span></div><div class="hint" style="padding-bottom:6px">${esc(a.result)}</div>`).join('')).join('')}</div>`+cx;
 }
-function pointsTable(t){
+function pointsTable(t,dn,cn){dn=dn||done.filter(isLeague);cn=cn||cancelled.filter(isLeague);
   const rows={};const add=x=>{if(!rows[x.name])rows[x.name]={team:x,p:0,w:0,l:0,t:0,nr:0,pts:0,rf:0,bf:0,ra:0,bb:0}};
   (t.teams||[]).forEach(add);
-  done.filter(m=>m.tid===t.id&&m.inn&&m.inn.length===2).forEach(m=>withMatch(m,()=>{
+  dn.filter(m=>m.tid===t.id&&m.inn&&m.inn.length===2).forEach(m=>withMatch(m,()=>{
     const s0=calc(M.inn[0]),s1=calc(M.inn[1]),T1=team(M.inn[0].bat),T2=team(M.inn[1].bat);add(T1);add(T2);
     const full=M.overs*6,b0=s0.wk>=M.per-1?full:s0.legal,b1=s1.wk>=M.per-1?full:s1.legal,r1=rows[T1.name],r2=rows[T2.name];
     r1.p++;r2.p++;r1.rf+=s0.runs;r1.bf+=b0;r1.ra+=s1.runs;r1.bb+=b1;r2.rf+=s1.runs;r2.bf+=b1;r2.ra+=s0.runs;r2.bb+=b0;
     if(s1.runs>s0.runs){r2.w++;r2.pts+=2;r1.l++}else if(s0.runs>s1.runs){r1.w++;r1.pts+=2;r2.l++}else{r1.t++;r2.t++;r1.pts++;r2.pts++}
   }));
-  cancelled.filter(m=>m.tid===t.id&&m.notice).forEach(m=>{const n=m.notice;add(m.A);add(m.B);const a=rows[m.A.name],b=rows[m.B.name];
+  cn.filter(m=>m.tid===t.id&&m.notice).forEach(m=>{const n=m.notice;add(m.A);add(m.B);const a=rows[m.A.name],b=rows[m.B.name];
     if(n.res==='share'){a.p++;b.p++;a.nr++;b.nr++;a.pts++;b.pts++}
     else if(n.res==='wo'){a.p++;b.p++;const w=n.wo==='B'?b:a,l=n.wo==='B'?a:b;w.w++;w.pts+=2;l.l++}});
   return Object.values(rows).map(r=>(r.nrr=(r.bf?r.rf/(r.bf/6):0)-(r.bb?r.ra/(r.bb/6):0),r)).sort((a,b)=>b.pts-a.pts||b.nrr-a.nrr);
@@ -525,11 +559,11 @@ function renderMyMatches(){
   let h=`<div class="card list"><h3>माझे सामने</h3>`;
   const l=sortFx(mine.filter(m=>m.status!=='done')),g={};
   l.forEach(m=>{const k=(m.tour||'')+' '+(m.year||'')+' · '+STY[styM(m)];(g[k]=g[k]||[]).push(m)});
-  h+=l.length?Object.keys(g).map(k=>`<div class="grp">${esc(k)}</div>`+g[k].map(m=>`<div class="it"><span><span class="tn">${badge(m.A,20)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,20)}${esc(m.B.name)}</span>${m.date?`<div class="hint">${esc(fmtDate(m.date))}</div>`:''}</span><button class="smallb" onclick="openMatch('${m.id}')">${m.status==='scheduled'?'सुरू करा':'पुढे चालू'}</button></div>`).join('')).join(''):`<div class="hint">तुम्हाला नेमलेला कोणताही सामना नाही. आयोजकाने तुम्हाला सामन्यासाठी निवडले की इथे दिसेल.</div>`;
+  h+=l.length?Object.keys(g).map(k=>`<div class="grp">${esc(k)}</div>`+g[k].map(m=>`<div class="it"><span><span class="tn">${badge(m.A,20)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,20)}${esc(m.B.name)}</span>${m.date?`<div class="hint">${esc(fmtDate(m.date))}</div>`:''}</span>${m.status==='scheduled'&&(isPh(m.A)||isPh(m.B))?'<span class="hint">संघ ठरल्यावर सुरू करता येईल</span>':`<button class="smallb" onclick="openMatch('${m.id}')">${m.status==='scheduled'?'सुरू करा':'पुढे चालू'}</button>`}</div>`).join('')).join(''):`<div class="hint">तुम्हाला नेमलेला कोणताही सामना नाही. आयोजकाने तुम्हाला सामन्यासाठी निवडले की इथे दिसेल.</div>`;
   h+='</div>';
   return h;
 }
-function openMatch(id){const m=mine.find(x=>x.id===id);if(!m)return;M=JSON.parse(JSON.stringify(m));try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}render()}
+function openMatch(id){const m=mine.find(x=>x.id===id);if(!m)return;if(m.status==='scheduled'&&(isPh(m.A)||isPh(m.B))){alertBox('दोन्ही संघ ठरल्यावरच सामना सुरू करता येईल.');return}M=JSON.parse(JSON.stringify(m));try{localStorage.setItem(KEY,JSON.stringify(M))}catch(e){}render()}
 function renderToss(){
   return `<div class="card"><h3>टॉस</h3><div class="tn">${badge(M.A)}<b>${esc(M.A.name)}</b><span class="m2">vs</span>${badge(M.B)}<b>${esc(M.B.name)}</b></div>
   <div class="hint">${esc(M.tour)} ${M.year} · ${STY[styM(M)]} · ${M.overs} ओव्हर्स</div>${tossFields(M.A.name,M.B.name)}
@@ -639,7 +673,7 @@ function renderOrg(){
 function openTour(id){ui.tour=id;tsec='teams';loadTourData(id)}
 function loadTourData(id){
   loadMine();
-  window.FB.q('matches',[['tid','==',id]]).then(l=>{fixtures=sortFx(l);render()}).catch(err);
+  window.FB.q('matches',[['tid','==',id]]).then(async l=>{fixtures=relabel(sortFx(l));render();const t=curTour();if(t&&t.id===id&&await autoFill(fixtures,t))render()}).catch(err);
   window.FB.q('billing',[['tid','==',id]]).then(l=>{tBill=l;render()}).catch(()=>{tBill=[]});
   window.FB.get('settle',id).then(s=>{tSettle=s;render()}).catch(()=>{tSettle=null});
   render();
@@ -805,14 +839,28 @@ function tFix(t){
   const teams=t.teams||[];
   let h=`<div class="card"><h3>🏆 बक्षीस वितरण</h3><div class="row"><label style="flex:2">दिवस आणि वेळ<input id="pzAt" type="datetime-local" value="${esc(t.prizeAt||'')}"></label></div><button class="ghost" onclick="savePrize()">सेव्ह करा</button></div><div class="card"><h3>वेळापत्रक (${fixtures.length})</h3>${fixtures.map((m,i)=>`<div class="fx"><div class="fxh"><b>सामना ${i+1}</b>${m.date?' · '+esc(fmtDate(m.date)):''}${stagePill(m)}${m.status==='scheduled'?'':`<span class="pill">${m.status==='done'?'संपला':m.status==='cancelled'?'रद्द':'चालू'}</span>`}</div>
     <div class="tn">${badge(m.A,20)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,20)}${esc(m.B.name)}</div>
-    <div class="fxr"><span class="hint">स्कोअरर: ${esc(m.scorer)}</span>${m.status!=='done'&&(t.scorers||[]).length>1?`<select class="mini" onchange="chScorer('${m.id}',this.value)"><option value="">बदला…</option>${scorerOpts(t)}</select>`:''}${m.status==='scheduled'?`<button class="smallb red sm" onclick="delFix('${m.id}')">${armTxt('fx'+m.id,'काढा')}</button>`:m.status!=='done'&&noBalls(m)?`<button class="smallb sm" onclick="resetFix('${m.id}')">${armTxt('rs'+m.id,'रीसेट')}</button>`:''}</div>${noticeBox(m)}${m.status!=='done'?(ui.nEd===m.id?noticeEditor(m):`<div class="fxr"><button class="smallb sm" onclick="ui.nEd='${m.id}';render()">⚠️ स्थिती बदला</button>${m.notice?`<button class="smallb sm" onclick="clearNotice('${m.id}')">${armTxt('nc'+m.id,'सूचना काढा')}</button>`:''}</div>`):''}</div>`).join('')||'<div class="hint">अजून सामने नाहीत.</div>'}`;
+    <div class="fxr"><span class="hint">स्कोअरर: ${esc(m.scorer)}</span>${m.status!=='done'&&(t.scorers||[]).length>1?`<select class="mini" onchange="chScorer('${m.id}',this.value)"><option value="">बदला…</option>${scorerOpts(t)}</select>`:''}${m.status==='scheduled'?`<button class="smallb red sm" onclick="delFix('${m.id}')">${armTxt('fx'+m.id,'काढा')}</button>`:m.status!=='done'&&noBalls(m)?`<button class="smallb sm" onclick="resetFix('${m.id}')">${armTxt('rs'+m.id,'रीसेट')}</button>`:''}</div>${m.status==='scheduled'&&(isPh(m.A)||isPh(m.B)||m.srcA||m.srcB)?(ui.tEd===m.id?`<div class="edbox"><label>संघ 1<select id="tA">${teamPick(t,m.A)}</select></label><label>संघ 2<select id="tB">${teamPick(t,m.B)}</select></label><button class="big" onclick="setTeams('${m.id}')">संघ निश्चित करा</button><button class="ghost" onclick="ui.tEd=null;render()">रद्द</button></div>`:`<div class="fxr"><button class="smallb sm" onclick="ui.tEd='${m.id}';render()">संघ निवडा (हाताने)</button></div>`):''}${noticeBox(m)}${m.status!=='done'?(ui.nEd===m.id?noticeEditor(m):`<div class="fxr"><button class="smallb sm" onclick="ui.nEd='${m.id}';render()">⚠️ स्थिती बदला</button>${m.notice?`<button class="smallb sm" onclick="clearNotice('${m.id}')">${armTxt('nc'+m.id,'सूचना काढा')}</button>`:''}</div>`):''}</div>`).join('')||'<div class="hint">अजून सामने नाहीत.</div>'}`;
   if(teams.length<2)return h+`<div class="hint">सामना जोडण्यासाठी आधी "संघ" मध्ये किमान 2 संघ जोडा.</div></div>`;
   if(!(t.scorers||[]).length)return h+`<div class="hint">सामना जोडण्यासाठी आधी "लोक" मध्ये किमान एक स्कोअरर जोडा.</div></div>`;
-  return h+`<div class="row"><label>संघ 1<select id="fA">${teams.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')}</select></label><label>संघ 2<select id="fB">${teams.map((x,i)=>`<option value="${i}" ${i===1?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
+  return h+`<div class="row"><label>संघ 1<select id="fA">${teamOpts(t,0)}</select></label><label>संघ 2<select id="fB">${teamOpts(t,1)}</select></label></div><div class="hint">पुढच्या फेऱ्यांसाठी "गुणतालिका क्र." किंवा "सामना N विजेता" निवडा – संघ ठरला की नाव आपोआप भरेल.</div>
   <label>दिवस आणि वेळ<input id="fD" type="datetime-local"></label><label>फेरी<select id="fG">${Object.keys(STAGES).map(k=>`<option value="${k}">${STAGES[k]}</option>`).join('')}</select></label><label>स्कोअरर<select id="fS">${scorerOpts(t)}</select></label>
   <button class="big" onclick="addFix()">सामना जोडा</button></div>`;
 }
+function koFirst(){return fixtures.filter(m=>!isLeague(m)).concat(fixtures.filter(isLeague))}
+function teamOpts(t,sel){const teams=t.teams||[],n=teams.length;
+  return `<optgroup label="संघ">${teams.map((x,i)=>`<option value="${i}" ${i===sel?'selected':''}>${esc(x.name)}</option>`).join('')}</optgroup>
+  <optgroup label="गुणतालिकेनुसार">${teams.map((x,i)=>`<option value="rank:${i+1}">गुणतालिका क्र. ${i+1}</option>`).join('')}</optgroup>
+  ${fixtures.length?`<optgroup label="आधीच्या सामन्याचा विजेता">${koFirst().map(m=>`<option value="win:${m.id}">${esc(srcLabel({k:'win',mid:m.id},fixtures))}</option>`).join('')}</optgroup><optgroup label="आधीच्या सामन्याचा पराभूत">${koFirst().map(m=>`<option value="lose:${m.id}">${esc(srcLabel({k:'lose',mid:m.id},fixtures))}</option>`).join('')}</optgroup>`:''}
+  <option value="tbd">TBD (नंतर ठरेल)</option>`}
+function pickTeam(t,v){if(/^\d+$/.test(v))return {team:t.teams[+v],src:null};
+  const [k,x]=v.split(':');const src=k==='rank'?{k,n:+x}:k==='tbd'?{k:'tbd'}:{k,mid:x};
+  return {team:phTeam(srcLabel(src,fixtures)),src}}
 function addFix(){
+  const t0=curTour(),va=val('fA'),vb=val('fB');
+  if(va===vb&&va!=='tbd'){alertBox('दोन वेगळे संघ निवडा.');return}
+  if(!/^\d+$/.test(va)||!/^\d+$/.test(vb)){const pa=pickTeam(t0,va),pb=pickTeam(t0,vb);if(!val('fD')){alertBox('पुढच्या फेरीच्या सामन्यासाठी दिवस आणि वेळ निवडा.');return}
+    const m={id:gid('m'),tid:t0.id,tour:t0.name,year:t0.year,overs:t0.overs,per:t0.per,A:pa.team,B:pb.team,srcA:pa.src,srcB:pb.src,inn:[],status:'scheduled',scorer:val('fS'),org:orgsOf(t0)[0],date:val('fD'),stage:val('fG')||'league',created:Date.now()};
+    window.FB.set('matches',m.id,m).then(()=>{clr=true;loadTourData(t0.id)}).catch(err);return}
   const t=curTour(),a=+val('fA'),b=+val('fB'),s=val('fS');
   if(a===b){alertBox('दोन वेगळे संघ निवडा.');return}
   const d=val('fD'),day=(d||'').slice(0,10),pair=[t.teams[a].name,t.teams[b].name].sort().join('|'),key=pair+'|'+day;
@@ -822,6 +870,10 @@ function addFix(){
   const m={id:gid('m'),tid:t.id,tour:t.name,year:t.year,overs:t.overs,per:t.per,A:t.teams[a],B:t.teams[b],inn:[],status:'scheduled',scorer:s,org:orgsOf(t)[0],date:val('fD'),stage:val('fG')||'league',created:Date.now()};
   window.FB.set('matches',m.id,m).then(()=>{clr=true;loadTourData(t.id)}).catch(err);
 }
+function teamPick(t,cur){return `<option value="">${esc(isPh(cur)?cur.name:'—')} (आत्ताचे)</option>`+(t.teams||[]).map((x,i)=>`<option value="${i}" ${!isPh(cur)&&cur.name===x.name?'selected':''}>${esc(x.name)}</option>`).join('')}
+function setTeams(id){const t=curTour(),a=val('tA'),b=val('tB'),o={};if(a!=='')o.A=t.teams[+a];if(b!=='')o.B=t.teams[+b];
+  if(!Object.keys(o).length){alertBox('संघ निवडा.');return}const m=fixtures.find(x=>x.id===id);const A=o.A||m.A,B=o.B||m.B;if(!isPh(A)&&A.name===B.name){alertBox('दोन वेगळे संघ निवडा.');return}
+  window.FB.set('matches',id,o,true).then(()=>{ui.tEd=null;loadTourData(t.id)}).catch(err)}
 function savePrize(){const t=curTour(),v=val('pzAt');t.prizeAt=v||null;saveTour(t).then(()=>{render();alertBox(v?'बक्षीस वितरणाची वेळ सेव्ह झाली.':'वेळ काढली.')}).catch(err)}
 function noticeEditor(m){const n=m.notice||{};const sel=(id,o,v)=>`<select id="${id}">${Object.keys(o).map(k=>`<option value="${k}" ${k===v?'selected':''}>${o[k]}</option>`).join('')}</select>`;
   return `<div class="edbox"><label>काय झाले?<select id="nSt" onchange="nTog()">${Object.keys(NST).map(k=>`<option value="${k}" ${k===(n.st||'post')?'selected':''}>${NST[k]}</option>`).join('')}</select></label><label>कारण${sel('nWhy',NWHY,n.why||'rain')}</label>
@@ -1103,7 +1155,8 @@ function loadPublic(){
   if(sub==='pts'||sub==='stats')loadTours();
 }
 function loadTours(){return window.FB.q('tournaments').then(l=>{tours=l.sort((a,b)=>b.created-a.created);render()}).catch(()=>{})}
-function loadMine(){if(window.FB&&user)window.FB.q('matches',[['scorer','==',mail()]]).then(l=>{mine=l.sort((a,b)=>(a.date||'').localeCompare(b.date||''));if(M&&M.id&&!mine.some(x=>x.id===M.id)){M=null;try{localStorage.removeItem(KEY)}catch(e){}}render()}).catch(()=>{})}
+function mineFill(){const ph=mine.filter(m=>m.status==='scheduled'&&(isPh(m.A)||isPh(m.B))&&m.tid);[...new Set(ph.map(m=>m.tid))].forEach(tid=>Promise.all([window.FB.q('matches',[['tid','==',tid]]),window.FB.q('tournaments')]).then(async([l,ts])=>{const t=ts.find(x=>x.id===tid);if(!t)return;relabel(l);mine.forEach(m=>{const r=l.find(x=>x.id===m.id);if(r&&m.status==='scheduled'){m.A=r.A;m.B=r.B}});render();const mineIds=new Set(mine.map(x=>x.id));const ps=fxPatches(l,t).filter(p=>mineIds.has(p[0]));for(const [id,o] of ps){try{await window.FB.set('matches',id,o,true);Object.assign(mine.find(x=>x.id===id),o)}catch(e){}}if(ps.length)render()}).catch(()=>{}))}
+function loadMine(){if(window.FB&&user)window.FB.q('matches',[['scorer','==',mail()]]).then(l=>{mine=l.sort((a,b)=>(a.date||'').localeCompare(b.date||''));mineFill();if(M&&M.id&&!mine.some(x=>x.id===M.id)){M=null;try{localStorage.removeItem(KEY)}catch(e){}}render()}).catch(()=>{})}
 let popT=null;
 function restartPop(){clearInterval(popT);popT=setInterval(()=>{if(tab==='l'&&pickAd('P1')){adPop=true;render();setTimeout(()=>{if(adPop){adPop=false;render()}},15000)}},Math.max(5,cfg.popupMin)*60000)}
 window.onFBReady=function(){fbOk=true;loadPublic();loadTours();render()};
