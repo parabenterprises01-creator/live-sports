@@ -97,6 +97,7 @@ h3{margin:0;font-size:17px}
 @keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bp-in{animation:bpFade 1.9s linear forwards}.bpop i{display:none}@keyframes bpFade{0%,80%{opacity:1}100%{opacity:0}}}
 .ntc{background:#FFF3D6;color:#7A4B00;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700;margin:6px 0}.sched{background:#16306B;border:1px solid #4A68A8;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6;margin:8px 0}.sched b{color:var(--gold)}.pill.stg{background:#2B4C8C;color:#fff;font-size:12px;padding:1px 8px;border-radius:9px;margin-left:6px;white-space:nowrap}
+.podi{border:2px solid var(--gold)}.pdr{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #eee}.pdr:last-child{border:0}.pdr .md{font-size:26px}.pdr.p1{background:linear-gradient(90deg,#FFF4CC,transparent);border-radius:10px;padding-left:6px}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -338,7 +339,7 @@ function renderLive(){
   if(window.FB&&window.FB.hit)window.FB.hit('match_'+liveSel);
   return h+withMatch(ls.find(m=>m.id===liveSel),liveCard);
 }
-const STAGES={league:'साखळी',r2:'दुसरी फेरी',qf:'उपांत्यपूर्व',semi:'उपांत्य',final:'अंतिम'};
+const STAGES={league:'साखळी',r2:'दुसरी फेरी',qf:'उपांत्यपूर्व',semi:'उपांत्य',third:'तिसरा क्रमांक',final:'अंतिम'};
 const NST={post:'पुढे ढकलला',late:'उशिरा सुरू होईल',stop:'थांबवला',cancel:'रद्द झाला'};
 const NWHY={rain:'पावसामुळे',light:'खराब प्रकाशामुळे',wet:'मैदान ओले असल्याने',team:'संघ वेळेत न आल्याने',tech:'तांत्रिक अडचणीमुळे',safe:'सुरक्षेच्या कारणामुळे',org:'आयोजकांच्या निर्णयामुळे'};
 const NNEXT={new:'नवीन वेळ निवडा',later:'नवीन वेळ नंतर कळवली जाईल',never:'हा सामना पुन्हा होणार नाही'};
@@ -440,11 +441,21 @@ function pointsTable(t,dn,cn){dn=dn||done.filter(isLeague);cn=cn||cancelled.filt
     else if(n.res==='wo'){a.p++;b.p++;const w=n.wo==='B'?b:a,l=n.wo==='B'?a:b;w.w++;w.pts+=2;l.l++}});
   return Object.values(rows).map(r=>(r.nrr=(r.bf?r.rf/(r.bf/6):0)-(r.bb?r.ra/(r.bb/6):0),r)).sort((a,b)=>b.pts-a.pts||b.nrr-a.nrr);
 }
+function podium(t,rows){
+  const all=done.concat(cancelled).filter(m=>m.tid===t.id);const fin=all.find(m=>m.stage==='final');if(!fin)return '';
+  const ws=winSide(fin);if(!ws)return '';const lose=k=>k==='A'?'B':'A';const out=[[1,'विजेता',fin[ws]],[2,'उपविजेता',fin[lose(ws)]]];
+  const th=all.find(m=>m.stage==='third'),tw=th&&winSide(th);
+  if(tw){out.push([3,'तिसरा क्रमांक',th[tw]],[4,'चौथा क्रमांक',th[lose(tw)]])}
+  else all.filter(m=>m.stage==='semi').forEach(m=>{const w=winSide(m);if(w&&!out.some(o=>o[2].name===m[lose(w)].name))out.push([3,'उपांत्य फेरी (संयुक्त 3रा)',m[lose(w)]])});
+  const pts=n=>{const r=rows.find(x=>x.team.name===n);return r?r.pts:'–'};
+  const md=['🥇','🥈','🥉','🏅'];
+  return `<div class="white podi"><b style="font-size:18px">🏆 ${esc(t.name)} ${t.year} – अंतिम निकाल</b>${out.map(o=>`<div class="pdr p${o[0]}"><span class="md">${md[o[0]-1]}</span><span class="tn">${badge(o[2],26)}<span><b>${esc(o[2].name)}</b><span class="m" style="display:block;font-size:13px">${o[1]} · साखळी गुण ${pts(o[2].name)}</span></span></span></div>`).join('')}</div>`;
+}
 function renderPts(){
   const t=vTour();if(!t)return pickTourFirst();
   const rows=pointsTable(t);
   if(!rows.length)return empty('अजून संघ नाहीत','आयोजकांनी संघ जोडले की पॉइंट्स टेबल इथे दिसेल.');
-  return `<div class="white sc"><table><thead><tr><th>#</th><th style="text-align:left">संघ</th><th>सा</th><th>वि</th><th>प</th><th>टा</th><th>नि</th><th>गुण</th><th>NRR</th></tr></thead><tbody>
+  return podium(t,rows)+`<div class="white sc"><b>साखळी गुणतालिका</b><table><thead><tr><th>#</th><th style="text-align:left">संघ</th><th>सा</th><th>वि</th><th>प</th><th>टा</th><th>नि</th><th>गुण</th><th>NRR</th></tr></thead><tbody>
   ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left"><span class="tn">${badge(r.team,22)}<b>${esc(r.team.name)}</b></span></td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t}</td><td>${r.nr}</td><td><b>${r.pts}</b></td><td>${r.nrr>=0?'+':''}${r.nrr.toFixed(2)}</td></tr>`).join('')}
   </tbody></table><span class="m" style="font-size:13px">सा = सामने, वि = विजय, प = पराभव, टा = टाय, नि = निकाल नाही (रद्द) · विजय 2 गुण, टाय/निकाल नाही 1 गुण</span></div>`;
 }
