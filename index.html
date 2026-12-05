@@ -83,6 +83,7 @@ h3{margin:0;font-size:17px}
 .termsbox{max-height:52vh;overflow:auto;background:#fff;color:#1a1a1a;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.55}.termsbox h2{font-size:16px;margin:12px 0 4px;color:#0B1F4B}.termsbox ul,.termsbox ol{padding-left:20px;margin:4px 0}.chk{display:flex;gap:8px;align-items:flex-start;font-weight:600;margin:10px 0}.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:2px}.pill.warnp{background:#7A4B00;color:#FFE7B3;font-size:12px;padding:1px 8px;border-radius:9px;margin-left:6px}
 .seal{display:flex;gap:12px;align-items:center;border:2px solid #0B1F4B;border-radius:12px;padding:10px 12px;margin-top:8px;max-width:520px;break-inside:avoid;font-size:12px;line-height:1.5}.seal img{height:54px;background:#fff;border-radius:6px}.seal b{font-size:15px;color:#0B1F4B}
 .wa{display:block;text-align:center;background:#25D366;color:#fff;font-weight:800;border-radius:14px;padding:12px;margin:10px 0 6px;text-decoration:none}
+.white .ghost{color:#0B1F4B;border-color:#4A68A8;margin-top:8px}.warnbox{background:#FFF3D6;color:#7A4B00;border-radius:10px;padding:8px 10px;font-size:13px;font-weight:700;margin:4px 0 2px}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -267,7 +268,7 @@ const PRANGE={P1:[1000,5000],P2:[500,2500],P3:[250,1000]};
 function prange(){return Object.assign({},PRANGE,cfg.prange||{})}
 const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
 function dt(ms){return ms?new Date(ms).toLocaleDateString('mr-IN',{day:'numeric',month:'long',year:'numeric'}):''}
-function waLink(msg){return 'https://wa.me/91'+String(cfg.phone||'9702130293').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent(msg)}
+function waLink(msg,ph){return 'https://wa.me/91'+String(ph||cfg.phone||'9702130293').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent(msg)}
 function renderAdv(){
   const t=vTour(),pr=prange();
   const live=tours.filter(x=>x.approved!==false).sort((a,b)=>(b.year||0)-(a.year||0));
@@ -283,7 +284,8 @@ function renderAdv(){
     const tr=Object.assign({},DRATES,t.rates||{}),at=t.ratesAt||t.approvedAt;
     h+=`<div class="white sc"><b style="font-size:17px">सामन्यात · ${esc(t.name)} ${t.year}</b><table><tbody>${rateRows(['A1','A2','A3','A4','A5'],tr)}</tbody></table>
     <span class="m" style="font-size:13px;white-space:normal">${at?'दर शेवटचे बदलले: '+dt(at)+'. ':''}दर टूर्नामेंट चालू असतानाही बदलू शकतात. पैसे भरताना जो दर असेल तोच तुमच्या जाहिरातीला लागू होतो – नंतर दर बदलला तरी तुमचा दर बदलत नाही. चौकार/षटकार प्रायोजकांना आधी ॲडव्हान्स भरावा लागतो.</span>
-    <a class="wa" href="${waLink('नमस्कार, मला '+t.name+' '+t.year+' मध्ये जाहिरात द्यायची आहे. आत्ताचे दर सांगा.')}" target="_blank" rel="noopener">📲 WhatsApp वर दर विचारा</a>
+    <a class="wa" href="${waLink('नमस्कार, मला '+t.name+' '+t.year+' मध्ये जाहिरात द्यायची आहे. दर व माहिती सांगा.',t.waPhone)}" target="_blank" rel="noopener">📲 ${t.waPhone?'आयोजकाशी WhatsApp वर बोला':'WhatsApp वर दर विचारा'}</a>
+    <div class="warnbox">⚠️ पैसे फक्त परब एंटरप्रायझेसच्या अधिकृत QR वर भरा. इतर कोणालाही रोख किंवा UPI देऊ नका.</div>
     <button class="ghost" onclick="ui.vT='all';render()">दुसरी टूर्नामेंट निवडा</button></div>`;
   }
   return h+`<div class="card"><h3>जाहिरात कशी द्यायची</h3><div class="hint">1. सामन्यातील जाहिरातीसाठी त्या टूर्नामेंटच्या आयोजकाशी, संपूर्ण ॲपसाठी परब एंटरप्रायझेसशी संपर्क करा.<br>2. पैसे फक्त परब एंटरप्रायझेसच्या अधिकृत QR वर भरा.<br>3. पैसे पडताळल्यानंतर जाहिरात आपोआप सुरू होते.</div>
@@ -796,11 +798,16 @@ function itemDue(b){
 function dueAmt(b){const d=itemDue(b);return typeof d==='number'?d:d.amt}
 function firstPay(b){return b.kind==='four'||b.kind==='six'?(b.advance||0):(b.amount!=null?b.amount:(b.rate||0))}
 function statusPill(b){const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id);return (b.paid||(it&&it.active))?'<span class="pill ok">🟢 पैसे मिळाले · सुरू</span>':'<span class="pill due">🟡 पैसे बाकी · प्रेक्षकांना दिसत नाही</span>'}
+function waCard(t){return `<div class="card"><h3>📲 जाहिरातदारांसाठी तुमचा WhatsApp</h3><div class="hint">"जाहिरात द्या" पानावर या टूर्नामेंटचे जाहिरातदार या नंबरवर WhatsApp करतील.</div>
+  <div class="row"><label style="flex:2">WhatsApp नंबर (10 अंकी)<input id="waN" type="tel" inputmode="numeric" value="${esc(t.waPhone||'')}" placeholder="98XXXXXXXX"></label></div>
+  <button class="ghost" onclick="saveWa()">नंबर सेव्ह करा</button></div>`}
+function saveWa(){const t=curTour(),v=val('waN').replace(/\D/g,'').slice(-10);if(v&&!/^[6-9]\d{9}$/.test(v)){alertBox('बरोबर 10 अंकी मोबाईल नंबर टाका.');return}
+  t.waPhone=v;saveTour(t).then(()=>{render();alertBox(v?'WhatsApp नंबर सेव्ह झाला.':'नंबर काढला. जाहिरातदार परब एंटरप्रायझेसशी संपर्क करतील.')}).catch(err)}
 function tAds(t){
   const my=ads.filter(a=>a.tid===t.id),sp=sponsors.filter(s=>s.tid===t.id),open=fixtures.filter(m=>m.status!=='done');
   const r=t.rates,code=ui.slot||'A1';
   const line=(id,shop,sub)=>{const b=billFor(id);return `<div class="it" style="flex-wrap:wrap"><span style="flex:1;min-width:170px"><b>${esc(shop)}</b> · ₹${firstPay(b)}<div class="hint">${sub}</div>${statusPill(b)}</span>${b.paid?'':`<span style="display:flex;gap:6px"><button class="smallb green" onclick="showPay('${id}')">QR ने भरा</button><button class="smallb red" onclick="delReq('${ads.find(a=>a.id===id)?'ads':'sponsors'}','${id}')">${armTxt('dr'+id,'✕')}</button></span>`}</div>`};
-  let h=`<div class="card list"><h3>नोंदलेल्या जाहिराती (${my.length+sp.length})</h3>${my.map(a=>line(a.id,a.shop,`${codeOf(a)} · ${SLOTS[codeOf(a)].n}${a.mids?' · '+a.mids.length+' सामने':''}`)).join('')}${sp.map(s=>{const m=fixtures.find(x=>x.id===s.mid);return line(s.id,s.shop,`${KIND2CODE[s.kind]} · ${SLOTS[KIND2CODE[s.kind]].n}${s.kind==='over'?' क्र. '+s.over:''} · ${m?esc(m.A.name+' vs '+m.B.name):''}`)}).join('')||'<div class="hint">अजून नाही</div>'}</div>`;
+  let h=waCard(t)+`<div class="card list"><h3>नोंदलेल्या जाहिराती (${my.length+sp.length})</h3>${my.map(a=>line(a.id,a.shop,`${codeOf(a)} · ${SLOTS[codeOf(a)].n}${a.mids?' · '+a.mids.length+' सामने':''}`)).join('')}${sp.map(s=>{const m=fixtures.find(x=>x.id===s.mid);return line(s.id,s.shop,`${KIND2CODE[s.kind]} · ${SLOTS[KIND2CODE[s.kind]].n}${s.kind==='over'?' क्र. '+s.over:''} · ${m?esc(m.A.name+' vs '+m.B.name):''}`)}).join('')||'<div class="hint">अजून नाही</div>'}</div>`;
   if(!r)return h+empty('दर अजून ठरलेले नाहीत','परब एंटरप्रायझेसने या टूर्नामेंटचे दरपत्रक निश्चित केल्यावर जाहिराती नोंदवता येतील.');
   if(!open.length)return h+empty('आधी सामने जोडा','जाहिरात कोणत्या सामन्यात दाखवायची ते निवडण्यासाठी "सामने" मध्ये सामना जोडा.');
   h+=`<div class="card"><h3>नवीन जाहिरात</h3><div class="slotpick">${['A1','A2','A3','A4','A5'].map(c=>`<button class="${c===code?'on':''}" onclick="ui.slot='${c}';render()"><b>${c}</b><span>${SLOTS[c].n}</span><small>₹${r[c]}/${SLOTS[c].u}</small></button>`).join('')}</div>
@@ -915,7 +922,7 @@ function adminTour(t){
   <div class="card"><h3>प्रकार</h3><div class="tabs sty">${['over','under'].map(x=>`<button class="${styOf(t)===x?'on':''}" onclick="setStyle('${t.id}','${x}')">${STY[x]}</button>`).join('')}</div></div>
   <div class="card list"><h3>आयोजक</h3>${orgs.map(e=>ui.eO===e?emailEditor('eOr',e,'saveOrg','ui.eO=null;render()'):`<div class="it"><span>${esc(e)}</span><button class="smallb" onclick="ui.eO='${esc(e)}';render()">✏️</button>${orgs.length>1?`<button class="smallb red" onclick="delOrg('${esc(e)}')">काढा</button>`:''}</div>`).join('')}
   <label>नवीन आयोजक Gmail<input id="pOr" type="email"></label><button class="big" onclick="addOrg()">आयोजक जोडा</button></div>
-  ${termsAdminCard(t)}
+  ${termsAdminCard(t)}${waCard(t)}
   <div class="card"><h3>उत्पन्नाची टक्केवारी</h3>${splitInputs(sp)}<h3 style="margin-top:8px">जाहिरातींचे दरपत्रक</h3>${rateInputs(Object.assign({},DRATES,t.rates||{}),['A1','A2','A3','A4','A5'],'r')}${t.rates?'':'<div class="hint" style="color:var(--gold)">या टूर्नामेंटचे दर अजून निश्चित नाहीत. सेव्ह केल्यावरच आयोजक जाहिराती नोंदवू शकेल.</div>'}<button class="big" onclick="saveSplit()">टक्केवारी आणि दर निश्चित करा</button></div>`+settleCard(t,bl,(A_.settle||[]).find(s=>s._id===t.id))+delTourCard(t,bl);
 }
 function setStyle(id,v){const t=tours.find(x=>x.id===id);if(!t||styOf(t)===v)return;window.FB.set('tournaments',id,{style:v},true).then(()=>{t.style=v;render()}).catch(err)}
