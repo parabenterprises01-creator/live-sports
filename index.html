@@ -96,6 +96,7 @@ h3{margin:0;font-size:17px}
 @keyframes bpIn{0%{transform:scale(.3);opacity:0}18%{transform:scale(1.12);opacity:1}30%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.9) translateY(-14px)}}
 @keyframes conf{0%{transform:translate(0,0) rotate(0);opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(540deg);opacity:0}}
 @media (prefers-reduced-motion:reduce){.bp-in{animation:bpFade 1.9s linear forwards}.bpop i{display:none}@keyframes bpFade{0%,80%{opacity:1}100%{opacity:0}}}
+.ntc{background:#FFF3D6;color:#7A4B00;border-radius:10px;padding:8px 10px;font-size:14px;font-weight:700;margin:6px 0}.sched{background:#16306B;border:1px solid #4A68A8;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6;margin:8px 0}.sched b{color:var(--gold)}.pill.stg{background:#2B4C8C;color:#fff;font-size:12px;padding:1px 8px;border-radius:9px;margin-left:6px;white-space:nowrap}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -266,7 +267,7 @@ function renderViewer(){
   const vs=ui.vS||'all';
   let h=`<div class="tabs sty">${[['all','सगळे'],['over','ओव्हरआर्म'],['under','अंडरआर्म']].map(x=>`<button class="${vs===x[0]?'on':''}" onclick="setVS('${x[0]}')">${x[1]}</button>`).join('')}</div>
   <select class="tsel" aria-label="टूर्नामेंट" onchange="ui.vT=this.value;ui.old=null;render()"><option value="all">${vs==='all'?'सगळ्या टूर्नामेंट्स':'सगळ्या '+STY[vs]+' टूर्नामेंट्स'}</option>${vTours().map(t=>`<option value="${t.id}" ${t.id===ui.vT?'selected':''}>${esc(t.name)} ${t.year}</option>`).join('')}</select>
-  <div class="tabs sub">${subs.map(s=>`<button class="${sub===s[0]?'on':''}" onclick="setSub('${s[0]}')">${s[1]}</button>`).join('')}</div>`+pushCard();
+  <div class="tabs sub">${subs.map(s=>`<button class="${sub===s[0]?'on':''}" onclick="setSub('${s[0]}')">${s[1]}</button>`).join('')}</div>`+pushCard()+(sub==='live'||sub==='up'?schedStrip():'');
   if(adPop){const a=pickAd('P1');if(a)h+=`<div class="adpop">${adBox(a,'जाहिरात')}<button class="ghost" style="margin-top:8px" onclick="adPop=false;render()">बंद करा ✕</button></div>`}
   if(!fbOk)h+=`<div class="hint">सर्व्हरशी जोडणी होत आहे…</div>`;
   const an=adsOf('P2');
@@ -306,7 +307,7 @@ function renderAdv(){
 function empty(t,s){return `<div class="card"><h3>${t}</h3>${s?`<div class="hint">${s}</div>`:''}</div>`}
 function pickTourFirst(){return empty('वर टूर्नामेंट निवडा')+`<div class="card list">${tours.map(t=>`<div class="it" style="cursor:pointer" onclick="ui.vT='${t.id}';render()"><b>${esc(t.name)} ${t.year}</b><span class="gold">›</span></div>`).join('')||'<div class="hint">अजून टूर्नामेंट नाही</div>'}</div>`}
 function liveCard(){
-  let h='';const inn=cur(),S=calc(inn),bt=team(inn.bat),bl=team(inn.bowl);
+  let h=M.notice&&(M.notice.st==='stop'||M.notice.st==='late')?noticeBox(M):'';const inn=cur(),S=calc(inn),bt=team(inn.bat),bl=team(inn.bowl);
   const first=M.inn.length>1?calc(M.inn[0]):null;
   if(M.status==="live"&&S.needBowler&&S.legal>0&&S.legal%6===0&&!S.done)h+=adBox(pickAd("A2",M.tid,M.id),`ओव्हर ${S.legal/6} संपली · ओव्हर ब्रेक`);
   if(S.last&&S.last.k==='ball'&&!S.last.out&&(S.last.r===6||S.last.r===4)&&M.status==='live'){
@@ -337,10 +338,42 @@ function renderLive(){
   if(window.FB&&window.FB.hit)window.FB.hit('match_'+liveSel);
   return h+withMatch(ls.find(m=>m.id===liveSel),liveCard);
 }
+const STAGES={league:'साखळी',r2:'दुसरी फेरी',qf:'उपांत्यपूर्व',semi:'उपांत्य',final:'अंतिम'};
+const NST={post:'पुढे ढकलला',late:'उशिरा सुरू होईल',stop:'थांबवला',cancel:'रद्द झाला'};
+const NWHY={rain:'पावसामुळे',light:'खराब प्रकाशामुळे',wet:'मैदान ओले असल्याने',team:'संघ वेळेत न आल्याने',tech:'तांत्रिक अडचणीमुळे',safe:'सुरक्षेच्या कारणामुळे',org:'आयोजकांच्या निर्णयामुळे'};
+const NNEXT={new:'नवीन वेळ निवडा',later:'नवीन वेळ नंतर कळवली जाईल',never:'हा सामना पुन्हा होणार नाही'};
+const NRES={share:'गुण वाटून – प्रत्येकी 1 गुण',wo:'वॉकओव्हर – एका संघाला विजय (2 गुण)',none:'या सामन्याचे गुण नाहीत'};
+let cancelled=[];const tFx={};
+function stagePill(m){return m.stage&&STAGES[m.stage]?`<span class="pill stg">${STAGES[m.stage]}</span>`:''}
+function noticeText(m){const n=m.notice;if(!n||!NST[n.st])return '';
+  let x=`${m.A.name} vs ${m.B.name} – ${NWHY[n.why]||''} सामना ${NST[n.st]}`;
+  if(n.st==='cancel')x+='. '+(n.res==='wo'?`${(n.wo==='B'?m.B:m.A).name} ला वॉकओव्हरने विजय (2 गुण)`:n.res==='share'?'दोन्ही संघांना प्रत्येकी 1 गुण':'या सामन्याचे गुण नाहीत');
+  else if(n.next==='new'&&m.date)x+='. नवीन वेळ: '+fmtDate(m.date);else if(n.next==='later')x+='. नवीन वेळ नंतर कळवली जाईल';else if(n.next==='never')x+='. हा सामना पुन्हा होणार नाही';
+  return x+'.'}
+function noticeBox(m){const t=noticeText(m);return t?`<div class="ntc">⚠️ ${esc(t)}</div>`:''}
+function dayKey(d){return (d||'').slice(0,10)}
+function dayLabel(k){try{return new Date(k+'T12:00').toLocaleDateString('mr-IN',{weekday:'long',day:'numeric',month:'long'})}catch(e){return k}}
+function timeOnly(d){try{return new Date(d).toLocaleTimeString('mr-IN',{hour:'numeric',minute:'2-digit'})}catch(e){return ''}}
+function loadTFx(tid){if(!window.FB||!tid||tid==='all'||tFx[tid]&&Date.now()-tFx[tid].at<60000)return;tFx[tid]={at:Date.now(),l:tFx[tid]?tFx[tid].l:[]};
+  window.FB.q('matches',[['tid','==',tid]]).then(l=>{tFx[tid]={at:Date.now(),l};render()}).catch(()=>{})}
+function schedStrip(){
+  const t=vTour();if(!t)return '';loadTFx(t.id);const l=(tFx[t.id]||{}).l||[],now=new Date().toISOString().slice(0,16);
+  const nx=sortFx(l.filter(m=>m.status==='scheduled'&&m.date&&m.date>=now))[0];
+  const fin=sortFx(l.filter(m=>m.stage==='final'&&m.status!=='done'&&m.status!=='cancelled'))[0];
+  const rows=[];
+  if(nx)rows.push(`<div><b>पुढचा सामना:</b> ${esc(nx.A.name)} vs ${esc(nx.B.name)} · ${esc(fmtDate(nx.date))}</div>`);
+  if(fin&&fin.date)rows.push(`<div><b>अंतिम सामना:</b> ${esc(dayLabel(dayKey(fin.date)))} · ${esc(timeOnly(fin.date))}</div>`);
+  if(t.prizeAt&&t.prizeAt>=now.slice(0,10))rows.push(`<div><b>बक्षीस वितरण:</b> ${esc(dayLabel(dayKey(t.prizeAt)))} · ${esc(timeOnly(t.prizeAt))}</div>`);
+  const ns=l.filter(m=>m.notice&&(m.status!=='done')&&(Date.now()-(m.notice.ts||0)<3*86400000)).map(noticeBox).join('');
+  return (rows.length?`<div class="sched">📅 ${esc(t.name)} ${t.year}${rows.join('')}</div>`:'')+ns;
+}
 function renderUp(){
   const l=upcoming.filter(inT);
   if(!l.length)return empty('आगामी सामने नाहीत','आयोजकांनी वेळापत्रक टाकले की इथे दिसेल.');
-  return `<div class="card list">${l.map(m=>`<div class="it"><span class="tn">${badge(m.A,22)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,22)}${esc(m.B.name)}</span></div><div class="hint" style="padding-bottom:8px">${ui.vT==='all'?esc(m.tour)+' '+m.year+' · '+STY[styM(m)]+' · ':''}${m.date?esc(fmtDate(m.date)):'वेळ ठरायची आहे'}</div>`).join('')}</div>`;
+  const days=[...new Set(l.map(m=>dayKey(m.date)))].sort((a,b)=>(a||'9').localeCompare(b||'9'));
+  const t=vTour(),first=t?(((tFx[t.id]||{}).l||[]).map(m=>dayKey(m.date)).filter(Boolean).sort()[0]||days.filter(Boolean)[0]):null;
+  const dn=k=>first&&k?Math.round((new Date(k)-new Date(first))/86400000)+1:0;
+  return `<div class="card list">${days.map(k=>`<div class="grp">${k?(dn(k)>0?'दिवस '+dn(k)+' · ':'')+esc(dayLabel(k)):'वेळ ठरायची आहे'}</div>`+l.filter(m=>dayKey(m.date)===k).map(m=>`<div class="it"><span class="tn">${badge(m.A,22)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,22)}${esc(m.B.name)}</span>${stagePill(m)}</div><div class="hint" style="padding-bottom:8px">${ui.vT==='all'?esc(m.tour)+' '+m.year+' · '+STY[styM(m)]+' · ':''}${m.date?esc(timeOnly(m.date)):''}</div>${noticeBox(m)}`).join('')).join('')}</div>`;
 }
 function noBalls(m){return !(m.inn||[]).some(i=>(i.events||[]).some(e=>e.k==='ball'))}
 function resetFix(id){if(!arm('rs'+id))return;window.FB.set('matches',id,{status:'scheduled',inn:[],toss:null,next:null,result:null},true).then(()=>loadTourData(ui.tour)).catch(err)}
@@ -353,13 +386,14 @@ function renderRes(){
     <div class="white"><div class="m" style="font-size:14px">${esc(a.tour)} ${a.year} · ${STY[styM(a)]}</div><div class="tn">${badge(a.A)}<b>${esc(a.A.name)}</b><span class="m">vs</span>${badge(a.B)}<b>${esc(a.B.name)}</b></div><b style="font-size:18px">${esc(a.result)}</b>
     <div class="m" style="font-size:13px">${new Date(a.created).toLocaleDateString('mr-IN')}</div></div>`+withMatch(a,()=>matchCharts()+a.inn.map((i,k)=>scorecard(i,k)).join(''));
   }
-  const dl=done.filter(inT);
-  if(!dl.length)return empty('अजून निकाल नाहीत','सामना संपला की निकाल आणि पूर्ण स्कोअरकार्ड इथे दिसेल.');
+  const dl=done.filter(inT),cl=cancelled.filter(inT);
+  const cx=cl.length?`<div class="card list"><h3>रद्द झालेले सामने</h3>${cl.map(m=>`<div class="it"><span class="tn">${badge(m.A,20)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,20)}${esc(m.B.name)}</span>${stagePill(m)}</div>${noticeBox(m)}`).join('')}</div>`:'';
+  if(!dl.length)return (cx||'')+(cx?'':empty('अजून निकाल नाहीत','सामना संपला की निकाल आणि पूर्ण स्कोअरकार्ड इथे दिसेल.'));
   const g={};dl.forEach(a=>{const k=a.tour+' '+a.year;(g[k]=g[k]||[]).push(a)});
-  return `<div class="card list"><div class="hint">कोणत्याही सामन्यावर दाबून पूर्ण स्कोअरकार्ड बघा</div>${Object.keys(g).map(k=>`<div class="grp">${esc(k)}</div>`+g[k].map(a=>`<div class="it" style="cursor:pointer" onclick="ui.old='${a.id}';render()"><span class="tn">${badge(a.A,20)}${esc(a.A.name)} <span class="m2">vs</span> ${badge(a.B,20)}${esc(a.B.name)}</span><span class="gold">›</span></div><div class="hint" style="padding-bottom:6px">${esc(a.result)}</div>`).join('')).join('')}</div>`;
+  return `<div class="card list"><div class="hint">कोणत्याही सामन्यावर दाबून पूर्ण स्कोअरकार्ड बघा</div>${Object.keys(g).map(k=>`<div class="grp">${esc(k)}</div>`+g[k].map(a=>`<div class="it" style="cursor:pointer" onclick="ui.old='${a.id}';render()"><span class="tn">${badge(a.A,20)}${esc(a.A.name)} <span class="m2">vs</span> ${badge(a.B,20)}${esc(a.B.name)}</span><span class="gold">›</span></div><div class="hint" style="padding-bottom:6px">${esc(a.result)}</div>`).join('')).join('')}</div>`+cx;
 }
 function pointsTable(t){
-  const rows={};const add=x=>{if(!rows[x.name])rows[x.name]={team:x,p:0,w:0,l:0,t:0,pts:0,rf:0,bf:0,ra:0,bb:0}};
+  const rows={};const add=x=>{if(!rows[x.name])rows[x.name]={team:x,p:0,w:0,l:0,t:0,nr:0,pts:0,rf:0,bf:0,ra:0,bb:0}};
   (t.teams||[]).forEach(add);
   done.filter(m=>m.tid===t.id&&m.inn&&m.inn.length===2).forEach(m=>withMatch(m,()=>{
     const s0=calc(M.inn[0]),s1=calc(M.inn[1]),T1=team(M.inn[0].bat),T2=team(M.inn[1].bat);add(T1);add(T2);
@@ -367,15 +401,18 @@ function pointsTable(t){
     r1.p++;r2.p++;r1.rf+=s0.runs;r1.bf+=b0;r1.ra+=s1.runs;r1.bb+=b1;r2.rf+=s1.runs;r2.bf+=b1;r2.ra+=s0.runs;r2.bb+=b0;
     if(s1.runs>s0.runs){r2.w++;r2.pts+=2;r1.l++}else if(s0.runs>s1.runs){r1.w++;r1.pts+=2;r2.l++}else{r1.t++;r2.t++;r1.pts++;r2.pts++}
   }));
+  cancelled.filter(m=>m.tid===t.id&&m.notice).forEach(m=>{const n=m.notice;add(m.A);add(m.B);const a=rows[m.A.name],b=rows[m.B.name];
+    if(n.res==='share'){a.p++;b.p++;a.nr++;b.nr++;a.pts++;b.pts++}
+    else if(n.res==='wo'){a.p++;b.p++;const w=n.wo==='B'?b:a,l=n.wo==='B'?a:b;w.w++;w.pts+=2;l.l++}});
   return Object.values(rows).map(r=>(r.nrr=(r.bf?r.rf/(r.bf/6):0)-(r.bb?r.ra/(r.bb/6):0),r)).sort((a,b)=>b.pts-a.pts||b.nrr-a.nrr);
 }
 function renderPts(){
   const t=vTour();if(!t)return pickTourFirst();
   const rows=pointsTable(t);
   if(!rows.length)return empty('अजून संघ नाहीत','आयोजकांनी संघ जोडले की पॉइंट्स टेबल इथे दिसेल.');
-  return `<div class="white sc"><table><thead><tr><th>#</th><th style="text-align:left">संघ</th><th>सा</th><th>वि</th><th>प</th><th>टा</th><th>गुण</th><th>NRR</th></tr></thead><tbody>
-  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left"><span class="tn">${badge(r.team,22)}<b>${esc(r.team.name)}</b></span></td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t}</td><td><b>${r.pts}</b></td><td>${r.nrr>=0?'+':''}${r.nrr.toFixed(2)}</td></tr>`).join('')}
-  </tbody></table><span class="m" style="font-size:13px">सा = सामने, वि = विजय, प = पराभव, टा = टाय · विजय 2 गुण, टाय 1 गुण</span></div>`;
+  return `<div class="white sc"><table><thead><tr><th>#</th><th style="text-align:left">संघ</th><th>सा</th><th>वि</th><th>प</th><th>टा</th><th>नि</th><th>गुण</th><th>NRR</th></tr></thead><tbody>
+  ${rows.map((r,i)=>`<tr><td>${i+1}</td><td style="text-align:left"><span class="tn">${badge(r.team,22)}<b>${esc(r.team.name)}</b></span></td><td>${r.p}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t}</td><td>${r.nr}</td><td><b>${r.pts}</b></td><td>${r.nrr>=0?'+':''}${r.nrr.toFixed(2)}</td></tr>`).join('')}
+  </tbody></table><span class="m" style="font-size:13px">सा = सामने, वि = विजय, प = पराभव, टा = टाय, नि = निकाल नाही (रद्द) · विजय 2 गुण, टाय/निकाल नाही 1 गुण</span></div>`;
 }
 /* ---------- आकडेवारी ---------- */
 function overRuns(inn){
@@ -766,13 +803,13 @@ function delTeam(i){if(ui.delT!==i){ui.delT=i;render();return}ui.delT=null;const
 function scorerOpts(t,sel){const l=t.scorers||[];return l.length?l.map(e=>`<option ${e===sel?'selected':''}>${esc(e)}</option>`).join(''):''}
 function tFix(t){
   const teams=t.teams||[];
-  let h=`<div class="card"><h3>वेळापत्रक (${fixtures.length})</h3>${fixtures.map((m,i)=>`<div class="fx"><div class="fxh"><b>सामना ${i+1}</b>${m.date?' · '+esc(fmtDate(m.date)):''}${m.status==='scheduled'?'':`<span class="pill">${m.status==='done'?'संपला':'चालू'}</span>`}</div>
+  let h=`<div class="card"><h3>🏆 बक्षीस वितरण</h3><div class="row"><label style="flex:2">दिवस आणि वेळ<input id="pzAt" type="datetime-local" value="${esc(t.prizeAt||'')}"></label></div><button class="ghost" onclick="savePrize()">सेव्ह करा</button></div><div class="card"><h3>वेळापत्रक (${fixtures.length})</h3>${fixtures.map((m,i)=>`<div class="fx"><div class="fxh"><b>सामना ${i+1}</b>${m.date?' · '+esc(fmtDate(m.date)):''}${stagePill(m)}${m.status==='scheduled'?'':`<span class="pill">${m.status==='done'?'संपला':m.status==='cancelled'?'रद्द':'चालू'}</span>`}</div>
     <div class="tn">${badge(m.A,20)}${esc(m.A.name)} <span class="m2">vs</span> ${badge(m.B,20)}${esc(m.B.name)}</div>
-    <div class="fxr"><span class="hint">स्कोअरर: ${esc(m.scorer)}</span>${m.status!=='done'&&(t.scorers||[]).length>1?`<select class="mini" onchange="chScorer('${m.id}',this.value)"><option value="">बदला…</option>${scorerOpts(t)}</select>`:''}${m.status==='scheduled'?`<button class="smallb red sm" onclick="delFix('${m.id}')">${armTxt('fx'+m.id,'काढा')}</button>`:m.status!=='done'&&noBalls(m)?`<button class="smallb sm" onclick="resetFix('${m.id}')">${armTxt('rs'+m.id,'रीसेट')}</button>`:''}</div></div>`).join('')||'<div class="hint">अजून सामने नाहीत.</div>'}`;
+    <div class="fxr"><span class="hint">स्कोअरर: ${esc(m.scorer)}</span>${m.status!=='done'&&(t.scorers||[]).length>1?`<select class="mini" onchange="chScorer('${m.id}',this.value)"><option value="">बदला…</option>${scorerOpts(t)}</select>`:''}${m.status==='scheduled'?`<button class="smallb red sm" onclick="delFix('${m.id}')">${armTxt('fx'+m.id,'काढा')}</button>`:m.status!=='done'&&noBalls(m)?`<button class="smallb sm" onclick="resetFix('${m.id}')">${armTxt('rs'+m.id,'रीसेट')}</button>`:''}</div>${noticeBox(m)}${m.status!=='done'?(ui.nEd===m.id?noticeEditor(m):`<div class="fxr"><button class="smallb sm" onclick="ui.nEd='${m.id}';render()">⚠️ स्थिती बदला</button>${m.notice?`<button class="smallb sm" onclick="clearNotice('${m.id}')">${armTxt('nc'+m.id,'सूचना काढा')}</button>`:''}</div>`):''}</div>`).join('')||'<div class="hint">अजून सामने नाहीत.</div>'}`;
   if(teams.length<2)return h+`<div class="hint">सामना जोडण्यासाठी आधी "संघ" मध्ये किमान 2 संघ जोडा.</div></div>`;
   if(!(t.scorers||[]).length)return h+`<div class="hint">सामना जोडण्यासाठी आधी "लोक" मध्ये किमान एक स्कोअरर जोडा.</div></div>`;
   return h+`<div class="row"><label>संघ 1<select id="fA">${teams.map((x,i)=>`<option value="${i}">${esc(x.name)}</option>`).join('')}</select></label><label>संघ 2<select id="fB">${teams.map((x,i)=>`<option value="${i}" ${i===1?'selected':''}>${esc(x.name)}</option>`).join('')}</select></label></div>
-  <label>दिवस आणि वेळ<input id="fD" type="datetime-local"></label><label>स्कोअरर<select id="fS">${scorerOpts(t)}</select></label>
+  <label>दिवस आणि वेळ<input id="fD" type="datetime-local"></label><label>फेरी<select id="fG">${Object.keys(STAGES).map(k=>`<option value="${k}">${STAGES[k]}</option>`).join('')}</select></label><label>स्कोअरर<select id="fS">${scorerOpts(t)}</select></label>
   <button class="big" onclick="addFix()">सामना जोडा</button></div>`;
 }
 function addFix(){
@@ -782,9 +819,26 @@ function addFix(){
   const dup=fixtures.some(m=>m.status!=='done'&&[m.A.name,m.B.name].sort().join('|')===pair&&(m.date||'').slice(0,10)===day);
   if(dup&&window._dupKey!==key){window._dupKey=key;alertBox('हा सामना ('+t.teams[a].name+' vs '+t.teams[b].name+(day?', याच दिवशी':'')+') आधीच वेळापत्रकात आहे. तरीही जोडायचा असेल तर पुन्हा "सामना जोडा" दाबा.');return}
   window._dupKey=null;
-  const m={id:gid('m'),tid:t.id,tour:t.name,year:t.year,overs:t.overs,per:t.per,A:t.teams[a],B:t.teams[b],inn:[],status:'scheduled',scorer:s,org:orgsOf(t)[0],date:val('fD'),created:Date.now()};
+  const m={id:gid('m'),tid:t.id,tour:t.name,year:t.year,overs:t.overs,per:t.per,A:t.teams[a],B:t.teams[b],inn:[],status:'scheduled',scorer:s,org:orgsOf(t)[0],date:val('fD'),stage:val('fG')||'league',created:Date.now()};
   window.FB.set('matches',m.id,m).then(()=>{clr=true;loadTourData(t.id)}).catch(err);
 }
+function savePrize(){const t=curTour(),v=val('pzAt');t.prizeAt=v||null;saveTour(t).then(()=>{render();alertBox(v?'बक्षीस वितरणाची वेळ सेव्ह झाली.':'वेळ काढली.')}).catch(err)}
+function noticeEditor(m){const n=m.notice||{};const sel=(id,o,v)=>`<select id="${id}">${Object.keys(o).map(k=>`<option value="${k}" ${k===v?'selected':''}>${o[k]}</option>`).join('')}</select>`;
+  return `<div class="edbox"><label>काय झाले?<select id="nSt" onchange="nTog()">${Object.keys(NST).map(k=>`<option value="${k}" ${k===(n.st||'post')?'selected':''}>${NST[k]}</option>`).join('')}</select></label><label>कारण${sel('nWhy',NWHY,n.why||'rain')}</label>
+  <div id="nPx" style="display:${n.st==='cancel'?'none':'block'}"><label>पुढे काय?${sel('nNext',NNEXT,n.next||'new')}</label><label>नवीन वेळ<input id="nAt" type="datetime-local" value="${esc(m.date||'')}"></label></div>
+  <div id="nCx" style="display:${n.st==='cancel'?'block':'none'}"><label>गुणांचा निर्णय${sel('nRes',NRES,n.res||'share')}</label><label>वॉकओव्हर असल्यास – विजयी संघ<select id="nWo"><option value="A" ${n.wo!=='B'?'selected':''}>${esc(m.A.name)}</option><option value="B" ${n.wo==='B'?'selected':''}>${esc(m.B.name)}</option></select></label></div>
+  <div class="hint">सूचना ठरलेल्या शब्दांतच आपोआप तयार होईल. ती प्रेक्षकांना लाइव्ह आणि आगामी पानावर दिसेल.</div>
+  <button class="big" onclick="saveNotice('${m.id}')">${armTxt('ns'+m.id,'सूचना लावा')}</button><button class="ghost" onclick="ui.nEd=null;render()">रद्द</button></div>`}
+function nTog(){const c=val('nSt')==='cancel';document.getElementById('nPx').style.display=c?'none':'block';document.getElementById('nCx').style.display=c?'block':'none'}
+function saveNotice(id){
+  const m=fixtures.find(x=>x.id===id);if(!m)return;const st=val('nSt'),nx=val('nNext'),at=val('nAt');
+  if(st!=='cancel'&&nx==='new'&&!at){alertBox('नवीन वेळ निवडा.');return}
+  if(!arm('ns'+id))return;
+  const n={st,why:val('nWhy'),next:st==='cancel'?null:nx,res:st==='cancel'?val('nRes'):null,wo:st==='cancel'&&val('nRes')==='wo'?val('nWo'):null,ts:Date.now()};
+  const patch={notice:n};if(st==='cancel')patch.status='cancelled';else if(m.status==='cancelled')patch.status='scheduled';if(st!=='cancel'&&nx==='new'&&at)patch.date=at;
+  window.FB.set('matches',id,patch,true).then(()=>{ui.nEd=null;loadTourData(ui.tour)}).catch(err);
+}
+function clearNotice(id){if(!arm('nc'+id))return;const m=fixtures.find(x=>x.id===id);const patch={notice:null};if(m&&m.status==='cancelled')patch.status='scheduled';window.FB.set('matches',id,patch,true).then(()=>loadTourData(ui.tour)).catch(err)}
 function delFix(id){if(!arm('fx'+id))return;window.FB.del('matches',id).then(()=>loadTourData(ui.tour)).catch(err)}
 function chScorer(id,s){if(!s)return;window.FB.set('matches',id,{scorer:s},true).then(()=>loadTourData(ui.tour)).catch(err)}
 function tPeople(t){
@@ -1045,6 +1099,7 @@ function loadPublic(){
   if(!window.FB)return;
   if(sub==='up')window.FB.q('matches',[['status','==','scheduled']]).then(l=>{upcoming=l.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));render()}).catch(()=>{});
   if(sub==='res'||sub==='pts'||sub==='stats')window.FB.q('matches',[['status','==','done']]).then(l=>{done=l.sort((a,b)=>b.created-a.created);render()}).catch(()=>{});
+  if(sub==='res'||sub==='pts')window.FB.q('matches',[['status','==','cancelled']]).then(l=>{cancelled=l;render()}).catch(()=>{});
   if(sub==='pts'||sub==='stats')loadTours();
 }
 function loadTours(){return window.FB.q('tournaments').then(l=>{tours=l.sort((a,b)=>b.created-a.created);render()}).catch(()=>{})}
