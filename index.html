@@ -82,6 +82,7 @@ h3{margin:0;font-size:17px}
 .offl{background:#7A4B00;color:#FFE7B3;border-radius:12px;padding:10px 12px;font-size:14px;margin:6px 0 10px;font-weight:600}
 .termsbox{max-height:52vh;overflow:auto;background:#fff;color:#1a1a1a;border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px;line-height:1.55}.termsbox h2{font-size:16px;margin:12px 0 4px;color:#0B1F4B}.termsbox ul,.termsbox ol{padding-left:20px;margin:4px 0}.chk{display:flex;gap:8px;align-items:flex-start;font-weight:600;margin:10px 0}.chk input{width:22px;height:22px;flex:0 0 22px;margin-top:2px}.pill.warnp{background:#7A4B00;color:#FFE7B3;font-size:12px;padding:1px 8px;border-radius:9px;margin-left:6px}
 .seal{display:flex;gap:12px;align-items:center;border:2px solid #0B1F4B;border-radius:12px;padding:10px 12px;margin-top:8px;max-width:520px;break-inside:avoid;font-size:12px;line-height:1.5}.seal img{height:54px;background:#fff;border-radius:6px}.seal b{font-size:15px;color:#0B1F4B}
+.wa{display:block;text-align:center;background:#25D366;color:#fff;font-weight:800;border-radius:14px;padding:12px;margin:10px 0 6px;text-decoration:none}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -262,14 +263,30 @@ function renderViewer(){
   return h;
 }
 function rateRows(codes,r){return codes.map(c=>`<tr><td style="text-align:left"><b>${c} · ${SLOTS[c].n}</b><div class="m" style="font-size:13px;white-space:normal">${SLOTS[c].w}</div></td><td><b>₹${r[c]}</b><div class="m" style="font-size:12px">प्रति ${SLOTS[c].u}</div></td></tr>`).join('')}
+const PRANGE={P1:[1000,5000],P2:[500,2500],P3:[250,1000]};
+function prange(){return Object.assign({},PRANGE,cfg.prange||{})}
+const inr=n=>'₹'+Number(n).toLocaleString('en-IN');
+function dt(ms){return ms?new Date(ms).toLocaleDateString('mr-IN',{day:'numeric',month:'long',year:'numeric'}):''}
+function waLink(msg){return 'https://wa.me/91'+String(cfg.phone||'9702130293').replace(/\D/g,'').slice(-10)+'?text='+encodeURIComponent(msg)}
 function renderAdv(){
-  const t=vTour(),tr=t?Object.assign({},DRATES,t.rates||{}):DRATES;
-  return `<button class="ghost" onclick="setSub('live')">← लाइव्ह स्कोअर</button>
+  const t=vTour(),pr=prange();
+  const live=tours.filter(x=>x.approved!==false).sort((a,b)=>(b.year||0)-(a.year||0));
+  let h=`<button class="ghost" onclick="setSub('live')">← लाइव्ह स्कोअर</button>
   <div class="white"><b style="font-size:20px">📣 जाहिरात द्या</b><span class="m">हजारो क्रिकेटप्रेमींपर्यंत तुमचे दुकान पोहोचवा.</span></div>
-  <div class="white sc"><b style="font-size:17px">संपूर्ण ॲपमध्ये (परब एंटरप्रायझेस)</b><table><tbody>${rateRows(['P1','P2','P3'],prates())}</tbody></table></div>
-  <div class="white sc"><b style="font-size:17px">सामन्यात ${t?'· '+esc(t.name)+' '+t.year:'(टूर्नामेंटनुसार)'}</b><table><tbody>${rateRows(['A1','A2','A3','A4','A5'],tr)}</tbody></table>
-  <span class="m" style="font-size:13px">${t?'या टूर्नामेंटचे दर.':'वर टूर्नामेंट निवडली की तिचे नेमके दर दिसतील.'} चौकार/षटकार प्रायोजकांना आधी ॲडव्हान्स भरावा लागतो.</span></div>
-  <div class="card"><h3>जाहिरात कशी द्यायची</h3><div class="hint">1. सामन्यातील जाहिरातीसाठी त्या टूर्नामेंटच्या आयोजकाशी, संपूर्ण ॲपसाठी परब एंटरप्रायझेसशी संपर्क करा.<br>2. पैसे फक्त परब एंटरप्रायझेसच्या अधिकृत QR वर भरा.<br>3. पैसे पडताळल्यानंतर जाहिरात आपोआप सुरू होते.</div>
+  <div class="white sc"><b style="font-size:17px">संपूर्ण ॲपमध्ये · परब जाहिराती</b><table><tbody>${['P1','P2','P3'].map(c=>`<tr><td style="text-align:left"><b>${c} · ${SLOTS[c].n}</b><div class="m" style="font-size:13px;white-space:normal">${SLOTS[c].w}</div></td><td><b>${inr(pr[c][0])} – ${inr(pr[c][1])}*</b><div class="m" style="font-size:12px">प्रति दिवस</div></td></tr>`).join('')}</tbody></table>
+  <span class="m" style="font-size:13px;white-space:normal">* परब जाहिरातींचे दर पूर्णपणे परब एंटरप्रायझेसच्या अधीन आहेत. प्रेक्षकसंख्या, वेळ, ठिकाण आणि प्रायोजक यांनुसार दर बदलू शकतात. दर रोज सकाळी अपडेट केले जातात.${cfg.prangeAt?' · शेवटचा बदल: '+dt(cfg.prangeAt):''}</span>
+  <a class="wa" href="${waLink('नमस्कार, मला Digambar Parab Live Sports ॲपमध्ये संपूर्ण ॲपसाठी (P1/P2/P3) जाहिरात द्यायची आहे. आजचे दर सांगा.')}" target="_blank" rel="noopener">📲 WhatsApp वर आजचे दर विचारा</a></div>`;
+  if(!t){
+    h+=`<div class="card"><h3>सामन्यातील जाहिरात (A1–A5)</h3><div class="hint">हे दर प्रत्येक टूर्नामेंटचे वेगवेगळे असतात. कोणत्या टूर्नामेंटमध्ये जाहिरात हवी?</div>
+    <div class="chips" style="flex-wrap:wrap">${live.map(x=>`<button onclick="ui.vT='${x.id}';render()">${esc(x.name)} ${x.year}</button>`).join('')||'<span class="hint">सध्या कोणतीही टूर्नामेंट नाही.</span>'}</div></div>`;
+  }else{
+    const tr=Object.assign({},DRATES,t.rates||{}),at=t.ratesAt||t.approvedAt;
+    h+=`<div class="white sc"><b style="font-size:17px">सामन्यात · ${esc(t.name)} ${t.year}</b><table><tbody>${rateRows(['A1','A2','A3','A4','A5'],tr)}</tbody></table>
+    <span class="m" style="font-size:13px;white-space:normal">${at?'दर शेवटचे बदलले: '+dt(at)+'. ':''}दर टूर्नामेंट चालू असतानाही बदलू शकतात. पैसे भरताना जो दर असेल तोच तुमच्या जाहिरातीला लागू होतो – नंतर दर बदलला तरी तुमचा दर बदलत नाही. चौकार/षटकार प्रायोजकांना आधी ॲडव्हान्स भरावा लागतो.</span>
+    <a class="wa" href="${waLink('नमस्कार, मला '+t.name+' '+t.year+' मध्ये जाहिरात द्यायची आहे. आत्ताचे दर सांगा.')}" target="_blank" rel="noopener">📲 WhatsApp वर दर विचारा</a>
+    <button class="ghost" onclick="ui.vT='all';render()">दुसरी टूर्नामेंट निवडा</button></div>`;
+  }
+  return h+`<div class="card"><h3>जाहिरात कशी द्यायची</h3><div class="hint">1. सामन्यातील जाहिरातीसाठी त्या टूर्नामेंटच्या आयोजकाशी, संपूर्ण ॲपसाठी परब एंटरप्रायझेसशी संपर्क करा.<br>2. पैसे फक्त परब एंटरप्रायझेसच्या अधिकृत QR वर भरा.<br>3. पैसे पडताळल्यानंतर जाहिरात आपोआप सुरू होते.</div>
   <div class="hint">संपर्क: <b>${esc(cfg.phone)}</b> · ${esc(cfg.email)}</div></div>`;
 }
 function empty(t,s){return `<div class="card"><h3>${t}</h3>${s?`<div class="hint">${s}</div>`:''}</div>`}
@@ -674,7 +691,7 @@ function tSplit(t){
   return `<div class="card"><h3>उत्पन्नाची टक्केवारी (फक्त ॲडमिन)</h3>${splitInputs(sp)}<div class="hint">आयोजकाला ही टक्केवारी फक्त दिसते, बदलता येत नाही. ${t.approvedAt?'निश्चित: '+new Date(t.approvedAt).toLocaleDateString('mr-IN'):''}</div>
   <button class="big" onclick="saveSplit()">टक्केवारी निश्चित करा</button></div>`;
 }
-function saveSplit(){const t=curTour(),sp=readSplit();if(!sp)return;const r=readRates(['A1','A2','A3','A4','A5'],'r');if(!r)return;t.split=sp;t.rates=r;t.approved=true;t.approvedAt=Date.now();saveTour(t).then(()=>alertBox('टक्केवारी आणि दर निश्चित झाले.')).catch(err)}
+function saveSplit(){const t=curTour(),sp=readSplit();if(!sp)return;const r=readRates(['A1','A2','A3','A4','A5'],'r');if(!r)return;if(JSON.stringify(t.rates||{})!==JSON.stringify(r))t.ratesAt=Date.now();t.split=sp;t.rates=r;t.approved=true;t.approvedAt=t.approvedAt||Date.now();saveTour(t).then(()=>alertBox('टक्केवारी आणि दर निश्चित झाले.')).catch(err)}
 function tTeams(t){
   const teams=t.teams||[];
   return `<div class="card list"><h3>संघ (${teams.length})</h3>${teams.map((x,i)=>ui.eT===i?teamEditor(x,i):`<div class="it"><span class="tn">${badge(x,22)}<b>${esc(x.name)}</b></span><button class="smallb" onclick="editTeam(${i})">✏️ बदला</button><button class="smallb red" onclick="delTeam(${i})">${ui.delT===i?'खात्री? पुन्हा दाबा':'काढा'}</button></div><div class="hint" style="padding-bottom:6px">${esc(x.players||'खेळाडू भरलेले नाहीत')}</div>`).join('')}
@@ -941,8 +958,13 @@ function adminAds(){
   <div class="row"><label>सुरू<input id="a1" type="date" value="${today()}"></label><label>किती दिवस<input id="aD" type="number" value="1" min="1" oninput="document.getElementById('pAmt').textContent=(this.value||0)+' दिवस × ₹${r[code]} = ₹'+((this.value||0)*${r[code]})"></label></div>
   <div class="amt" id="pAmt">1 दिवस × ₹${r[code]} = ₹${r[code]}</div>
   <button class="big" onclick="addAd()">जाहिरात जोडा</button></div>
-  <div class="card"><h3>परब दरपत्रक</h3>${rateInputs(r,['P1','P2','P3'],'q')}<button class="ghost" onclick="savePRates()">दर सेव्ह करा</button></div>`;
+  <div class="card"><h3>परब दरपत्रक (हिशोबासाठी नेमका दर)</h3>${rateInputs(r,['P1','P2','P3'],'q')}<button class="ghost" onclick="savePRates()">दर सेव्ह करा</button></div>
+  <div class="card"><h3>प्रेक्षकांना दिसणारी दर-श्रेणी</h3><div class="hint">"जाहिरात द्या" पानावर हीच किमान–कमाल श्रेणी दिसते.</div>
+  ${['P1','P2','P3'].map(c=>{const g=prange()[c];return `<div class="row"><label>${c} किमान ₹<input id="pg${c}a" type="number" value="${g[0]}"></label><label>${c} कमाल ₹<input id="pg${c}b" type="number" value="${g[1]}"></label></div>`}).join('')}
+  <button class="big" onclick="savePRange()">श्रेणी सेव्ह करा</button></div>`;
 }
+function savePRange(){const g={};for(const c of ['P1','P2','P3']){const a=+val('pg'+c+'a'),b=+val('pg'+c+'b');if(!(a>0)||!(b>=a)){alertBox(c+': किमान व कमाल दर बरोबर टाका.');return}g[c]=[a,b]}
+  const at=Date.now();window.FB.set('config','app',Object.assign({},cfg,{prange:g,prangeAt:at})).then(()=>{cfg.prange=g;cfg.prangeAt=at;alertBox('दर-श्रेणी सेव्ह झाली.');render()}).catch(err)}
 function savePRates(){const r=readRates(['P1','P2','P3'],'q');if(!r)return;window.FB.set('config','app',Object.assign({},cfg,{rates:r})).then(()=>{cfg.rates=r;alertBox('दर सेव्ह झाले.');render()}).catch(err)}
 function togAd(id){const a=ads.find(x=>x.id===id);window.FB.set('ads',id,{active:!a.active},true).catch(err)}
 function billRows(){return (A_.billing||[]).map(b=>{const it=ads.find(x=>x.id===b.id)||sponsors.find(x=>x.id===b.id)||{};return {b,name:it.shop||'(हटवलेली नोंद)',amt:dueAmt(b),rec:b.received||0}})}
