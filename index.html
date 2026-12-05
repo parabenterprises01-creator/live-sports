@@ -78,6 +78,7 @@ h3{margin:0;font-size:17px}
 #printArea .kpis div{border:1px solid #ccc;color:#000}#printArea .pf{margin-top:14px;font-size:10px;color:#666;text-align:center}}
 .gbtn{display:flex;justify-content:center;min-height:44px;margin-top:10px}
 .edbox{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08)}.edbox .ghost{margin-top:6px}
+.pushc .row2{display:flex;gap:8px;margin-top:8px}.pushc .row2 .big{flex:2;margin:0}.pushc .row2 .ghost{flex:1;margin:0}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -117,6 +118,7 @@ select.mini{height:32px;width:auto;font-size:13px;padding:0 6px;margin-left:4px}
 <script>
 const COLORS=[['#E04848','#fff'],['#F2C230','#1A1A1A'],['#2BA84A','#fff'],['#8E44C9','#fff'],['#FF7A1A','#1A1A1A'],['#1AA3B8','#1A1A1A'],['#1E6FD9','#fff'],['#E85B9C','#fff']];
 const KEY='dpls_match_v2';
+try{if(new URLSearchParams(location.search).get('m'))history.replaceState(null,'',location.pathname)}catch(e){}
 let tab='l', sub='live', sec='', asec='pay', M=null, adPop=false;
 let ui={extra:null,wkt:null,old:null,tour:null,vT:'all'};
 let user=null, role={admin:false,org:false,scorer:false}, fbOk=false;
@@ -231,12 +233,22 @@ function vTours(){return tours.filter(t=>!ui.vS||ui.vS==='all'||styOf(t)===ui.vS
 function setVS(v){ui.vS=v;const t=vTour();if(t&&v!=='all'&&styOf(t)!==v)ui.vT='all';ui.old=null;render()}
 function vTour(){return ui.vT==='all'?null:tours.find(t=>t.id===ui.vT)}
 function inT(m){return (ui.vT==='all'||m.tid===ui.vT)&&(!ui.vS||ui.vS==='all'||styM(m)===ui.vS)}
+function pushCard(){
+  try{if(sub!=='live'||!window.FB||!window.FB.pushReady||!window.FB.pushReady())return '';
+    if(localStorage.getItem('pushNo')==='1')return '';
+    if(Notification.permission==='granted'&&localStorage.getItem('pushOn')==='1')return '';
+    if(Notification.permission==='denied')return '';}catch(e){return ''}
+  return `<div class="card pushc"><b>🔔 नवीन सामना सुरू झाला की कळवू?</b><div class="hint">सामना लाइव्ह झाल्यावर फोनवर सूचना येईल.</div>
+  <div class="row2"><button class="big" onclick="pushYes()">${ui.pushBusy?'थांबा…':'हो, कळवा'}</button><button class="ghost" onclick="pushNo()">नको</button></div></div>`;
+}
+function pushYes(){if(ui.pushBusy)return;ui.pushBusy=true;render();window.FB.pushOn().then(r=>{ui.pushBusy=false;alertBox(r==='ok'?'झाले! नवीन सामना सुरू झाला की सूचना येईल.':r==='denied'?'सूचना बंद ठेवल्या आहेत. फोनच्या Settings मधून ॲपसाठी Notifications चालू करा.':'सध्या सूचना चालू करता आल्या नाहीत. नंतर पुन्हा प्रयत्न करा.');render()}).catch(()=>{ui.pushBusy=false;alertBox('सध्या सूचना चालू करता आल्या नाहीत.');render()})}
+function pushNo(){try{localStorage.setItem('pushNo','1')}catch(e){}render()}
 function renderViewer(){
   const subs=[['live','लाइव्ह'],['up','आगामी'],['res','निकाल'],['pts','पॉइंट्स'],['stats','आकडेवारी']];if(sub==='adv')return renderAdv();
   const vs=ui.vS||'all';
   let h=`<div class="tabs sty">${[['all','सगळे'],['over','ओव्हरआर्म'],['under','अंडरआर्म']].map(x=>`<button class="${vs===x[0]?'on':''}" onclick="setVS('${x[0]}')">${x[1]}</button>`).join('')}</div>
   <select class="tsel" aria-label="टूर्नामेंट" onchange="ui.vT=this.value;ui.old=null;render()"><option value="all">${vs==='all'?'सगळ्या टूर्नामेंट्स':'सगळ्या '+STY[vs]+' टूर्नामेंट्स'}</option>${vTours().map(t=>`<option value="${t.id}" ${t.id===ui.vT?'selected':''}>${esc(t.name)} ${t.year}</option>`).join('')}</select>
-  <div class="tabs sub">${subs.map(s=>`<button class="${sub===s[0]?'on':''}" onclick="setSub('${s[0]}')">${s[1]}</button>`).join('')}</div>`;
+  <div class="tabs sub">${subs.map(s=>`<button class="${sub===s[0]?'on':''}" onclick="setSub('${s[0]}')">${s[1]}</button>`).join('')}</div>`+pushCard();
   if(adPop){const a=pickAd('P1');if(a)h+=`<div class="adpop">${adBox(a,'जाहिरात')}<button class="ghost" style="margin-top:8px" onclick="adPop=false;render()">बंद करा ✕</button></div>`}
   if(!fbOk)h+=`<div class="hint">सर्व्हरशी जोडणी होत आहे…</div>`;
   const an=adsOf('P2');
@@ -467,6 +479,7 @@ function startInn(){
   const inn={bat:M.next.bat,bowl:M.next.bowl,openers:[a,b],events:[]};
   if(M.inn.length)inn.target=calc(M.inn[0]).runs+1;
   M.inn.push(inn);M.status='live';save();render();
+  if(M.inn.length===1&&window.FB&&window.FB.notifyStart){const id=M.id;setTimeout(()=>window.FB.notifyStart(id),4000)}
 }
 function renderScorer(){
   const inn=cur(),S=calc(inn),bt=team(inn.bat),bl=team(inn.bowl);
@@ -972,6 +985,8 @@ restartPop();render();
 <script type="module">
 const GCID="1096057253169-h90u9ai57b2da20s77blmomo647bcrpf.apps.googleusercontent.com";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getMessaging,getToken,isSupported} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js";
+const PUSH_URL="https://dpls-push.support-parabenterprises.workers.dev", VAPID="BMx5Wkm3eJOfzBC5hVAG1AeQY1jpz5O2a6tspDszR9-GD-Ao2dD1V6ZZevvcbSYX-yovL-T8ul4RtsmuYS2a7mE";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,signInWithCredential,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {initializeFirestore,persistentLocalCache,doc,setDoc,getDoc,deleteDoc,collection,query,where,onSnapshot,getDocs,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyCmKiF__WAiudLZXWFqmyBfBAubQlShZ4Y",authDomain:"digambar-parab-live-sports.firebaseapp.com",projectId:"digambar-parab-live-sports",storageBucket:"digambar-parab-live-sports.firebasestorage.app",messagingSenderId:"1096057253169",appId:"1:1096057253169:web:4acec2929f27a07243d410"};
@@ -995,6 +1010,19 @@ window.FB={
   },
   login(){
     signInWithPopup(auth,prov).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return signInWithRedirect(auth,prov);if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')alertBox('लॉगिन झाले नाही: '+e.code)});
+  },
+  pushReady(){return PUSH_URL.startsWith('https://')&&VAPID.length>40&&('Notification' in window)&&('serviceWorker' in navigator)&&('PushManager' in window)},
+  async pushOn(){
+    if(!window.FB.pushReady()||!(await isSupported()))return 'no';
+    const perm=await Notification.requestPermission();if(perm!=='granted')return 'denied';
+    const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    const token=await getToken(getMessaging(app),{vapidKey:VAPID,serviceWorkerRegistration:reg});
+    const r=await fetch(PUSH_URL+'/sub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token})});
+    if(r.ok){try{localStorage.setItem('pushOn','1')}catch(e){}return 'ok'}return 'fail';
+  },
+  async notifyStart(mid){
+    if(!PUSH_URL.startsWith('https://')||!auth.currentUser)return;
+    try{const t=await auth.currentUser.getIdToken();await fetch(PUSH_URL+'/notify',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({mid})})}catch(e){}
   },
   logout(){try{google.accounts.id.disableAutoSelect()}catch(e){}return signOut(auth)},
   set(c,id,data,merge){return setDoc(doc(db,c,id),data,merge?{merge:true}:{})},
