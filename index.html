@@ -76,6 +76,7 @@ h3{margin:0;font-size:17px}
 #printArea h2{font-size:15px;margin:12px 0 4px;color:#0B1F4B}#printArea .ph{border-bottom:2px solid #0B1F4B;padding-bottom:6px;margin-bottom:6px}#printArea .ph b{font-size:20px;display:block}
 #printArea .pm{break-before:page}#printArea .pm:first-of-type{break-before:auto}#printArea table{width:100%;border-collapse:collapse}#printArea td,#printArea th{border-bottom:1px solid #ddd;padding:3px 4px}
 #printArea .kpis div{border:1px solid #ccc;color:#000}#printArea .pf{margin-top:14px;font-size:10px;color:#666;text-align:center}}
+.gbtn{display:flex;justify-content:center;min-height:44px;margin-top:10px}
 .grp{color:var(--gold);font-weight:700;margin-top:8px}.m2{color:var(--muted);font-size:13px}
 .list .it{align-items:center;gap:8px}
 .fx{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);display:flex;flex-direction:column;gap:6px}.fx:last-of-type{border-bottom:0}.fxh{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}.fxh b{color:var(--gold)}.fxh .pill{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:9px;background:rgba(255,255,255,.12)}.fxr{display:flex;align-items:center;gap:8px}.fxr .hint{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxr select.mini{width:96px;flex:0 0 96px}.fxr .smallb{margin-left:auto}.smallb.sm{height:30px;padding:0 10px;font-size:13px}.grp{font-size:13px;font-weight:800;color:var(--gold);padding:10px 0 2px;letter-spacing:.3px}
@@ -875,7 +876,7 @@ function setSub(s){sub=s;ui.old=null;loadPublic();render()}
 function setSec(s){sec=s;ui.tour=null;ui.atour=null;if(['pay','atours','bill','pads'].includes(s))loadAdmin();if(s==='score')loadMine();render()}
 function renderManage(){
   if(!fbOk)return empty('सर्व्हरशी जोडणी होत आहे…');
-  if(!user)return `<div class="card"><h3>लॉगिन</h3><div class="hint">स्कोअरर, आयोजक आणि परब एंटरप्रायझेससाठी. प्रेक्षकांना लॉगिनची गरज नाही.</div><button class="big" onclick="window.FB.login()">Google ने लॉगिन करा</button></div>`;
+  if(!user)return `<div class="card"><h3>लॉगिन</h3><div class="hint">स्कोअरर, आयोजक आणि परब एंटरप्रायझेससाठी. प्रेक्षकांना लॉगिनची गरज नाही.</div><div id="gbtn" class="gbtn"><button class="big" onclick="window.FB.login()">Google ने लॉगिन करा</button></div>${inApp()?`<div class="hint" style="margin-top:10px">ॲपमध्ये लॉगिन होत नसेल तर <a href="intent://parabenterprises01-creator.github.io/live-sports/#Intent;scheme=https;package=com.android.chrome;end" style="color:var(--gold)">Chrome मध्ये उघडा</a></div>`:''}</div>`;
   const secs=[];
   if(role.scorer||mine.some(m=>m.status!=='done'))secs.push(['score','माझे सामने']);
   if(role.org)secs.push(['org','माझ्या टूर्नामेंट्स']);
@@ -893,7 +894,9 @@ function render(){
   const keep=(tab==='s'&&!clr)?[...document.querySelectorAll('#app input,#app select')].reduce((o,e)=>{if(e.id)o[e.id]=e.value;return o},{}):{};
   clr=false;document.getElementById('app').innerHTML='<div id="msg" class="flash" style="display:none;background:var(--red);color:#fff"></div>'+(tab==='l'?renderViewer():renderManage()+payBox())+footer();
   Object.keys(keep).forEach(id=>{const e=document.getElementById(id);if(e&&e.type!=='date'&&keep[id]!=='')e.value=keep[id]});
+  const gb=document.getElementById('gbtn');if(gb&&window.FB&&window.FB.renderBtn)window.FB.renderBtn(gb);
 }
+function inApp(){try{if(document.referrer.startsWith('android-app://'))sessionStorage.setItem('twa','1');return sessionStorage.getItem('twa')==='1'}catch(e){return false}}
 function loadPublic(){
   if(!window.FB)return;
   if(sub==='up')window.FB.q('matches',[['status','==','scheduled']]).then(l=>{upcoming=l.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));render()}).catch(()=>{});
@@ -932,21 +935,20 @@ const db=initializeFirestore(app,{localCache:persistentLocalCache()});
 const prov=new GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
 const Q=(c,w)=>query(collection(db,c),...(w||[]).map(x=>where(x[0],x[1],x[2])));
 const rows=s=>s.docs.map(d=>Object.assign({},d.data(),{_id:d.id}));
+let gInit=false;
+const gReady=()=>!!(window.google&&google.accounts&&google.accounts.id);
+function initG(){if(gInit)return;google.accounts.id.initialize({client_id:GCID,use_fedcm_for_button:true,use_fedcm_for_prompt:true,auto_select:false,itp_support:true,context:'signin',
+  callback:r=>{signInWithCredential(auth,GoogleAuthProvider.credential(r.credential)).catch(e=>{alertBox('लॉगिन झाले नाही: '+(e.code||e.message))})}});gInit=true}
 window.FB={
+  renderBtn(el,tries){
+    tries=tries||0;if(!el||!el.isConnected)return;
+    if(!gReady()){if(tries<60)setTimeout(()=>window.FB.renderBtn(document.getElementById('gbtn'),tries+1),100);else el.innerHTML='<button class="big" onclick="window.FB.login()">Google ने लॉगिन करा</button>';return}
+    if(el.dataset.done==='1')return;
+    try{initG();el.innerHTML='';google.accounts.id.renderButton(el,{type:'standard',theme:'filled_blue',size:'large',shape:'pill',text:'signin_with',logo_alignment:'left',locale:'mr',width:Math.min(Math.max(el.clientWidth||300,200),400)});el.dataset.done='1'}
+    catch(e){el.innerHTML='<button class="big" onclick="window.FB.login()">Google ने लॉगिन करा</button>'}
+  },
   login(){
-    const popup=()=>signInWithPopup(auth,prov).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return signInWithRedirect(auth,prov);if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')alertBox('लॉगिन झाले नाही: '+e.code)});
-    const g=window.google&&google.accounts&&google.accounts.id;
-    if(!g||window._gTried)return popup();
-    window._gTried=true;
-    let done=false;const fb=()=>{if(!done){done=true;popup()}};
-    try{
-      g.initialize({client_id:GCID,use_fedcm_for_prompt:true,auto_select:false,cancel_on_tap_outside:true,itp_support:true,context:'signin',
-        callback:r=>{done=true;window._gTried=false;signInWithCredential(auth,GoogleAuthProvider.credential(r.credential)).catch(e=>{alertBox('लॉगिन झाले नाही: '+(e.code||e.message))})}});
-      g.prompt(n=>{try{
-        if(n.isNotDisplayed&&n.isNotDisplayed())return fb();
-        if(n.isSkippedMoment&&n.isSkippedMoment()){const r=n.getSkippedReason&&n.getSkippedReason();if(r!=='user_cancel'&&r!=='tap_outside')fb();else done=true}
-      }catch(e){}});
-    }catch(e){fb()}
+    signInWithPopup(auth,prov).catch(e=>{if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return signInWithRedirect(auth,prov);if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')alertBox('लॉगिन झाले नाही: '+e.code)});
   },
   logout(){try{google.accounts.id.disableAutoSelect()}catch(e){}return signOut(auth)},
   set(c,id,data,merge){return setDoc(doc(db,c,id),data,merge?{merge:true}:{})},
