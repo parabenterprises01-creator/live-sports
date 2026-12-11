@@ -19,7 +19,7 @@
   };
   /* माल प्रकार: [key, नाव, साईज, DPLS लोगो कुठे लावता येतो] */
   var CATS = [
-    ['tshirt', 'टी-शर्ट / जर्सी', 'S, M, L, XL, XXL', 'छातीवर डावीकडे, छातीवर उजवीकडे, छातीच्या मध्यभागी, पाठीवर वर, बाहीवर'],
+    ['tshirt', 'टी-शर्ट / जर्सी', 'S, M, L, XL, XXL', 'छातीवर डावीकडे, छातीवर उजवीकडे, पुढे मध्यभागी खाली, मागे कॉलरखाली, मागे नंबरखाली, डावी बाही, उजवी बाही'],
     ['pant', 'ट्रॅक पँट', 'S, M, L, XL, XXL', 'डाव्या मांडीवर, उजव्या मांडीवर, मागे कमरेजवळ'],
     ['cap', 'कॅप', 'एकच साईज', 'पुढे, डाव्या बाजूला, उजव्या बाजूला, मागे'],
     ['hat', 'हॅट', 'एकच साईज', 'पुढे, बाजूला, मागे'],
@@ -31,6 +31,8 @@
     ['other', 'इतर', '', 'पुढे, मागे, बाजूला']
   ];
   var BULK_MIN = 10, BULK_MAX = 300;
+  /* जर्सी डिझाइनमधील लोगोची जागा → शॉपमधील नाव */
+  var JPOS = { fl: 'छातीवर डावीकडे', fr: 'छातीवर उजवीकडे', fc: 'पुढे मध्यभागी खाली', bt: 'मागे कॉलरखाली', bb: 'मागे नंबरखाली', sL: 'डावी बाही', sR: 'उजवी बाही' };
   var KEY = 'dpls_shop_orders';
   var H48 = 48 * 3600 * 1000;
   var ST = {
@@ -234,7 +236,7 @@
       '<div class="hint" style="white-space:normal">पोचवण्याचा खर्च किमतीतच आहे. माल सप्लायरकडून थेट घरी येईल.</div>' +
       '<div class="row">' + (sizes.length ? '<label style="flex:1">साईज<select id="shSize">' + sizes.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></label>' : '') +
       '<label style="flex:1">नग<input id="shQty" type="number" min="1" max="20" value="1" inputmode="numeric"></label></div>' +
-      '<label>DPLS लोगो कुठे हवा?<select id="shLogo">' + opts(logosOf(it)) + '</select></label>' +
+      '<label>DPLS लोगो कुठे हवा?<select id="shLogo">' + opts(logosOf(it), pre.logo) + '</select></label>' +
       (it.pers ? '<div class="row"><label style="flex:2">नाव छापायचे असल्यास' + (fee ? ' (+' + rs(fee) + ' प्रति नग)' : '') + '<input id="shPn" maxlength="20" value="' + esc(pre.pname || '') + '"></label><label style="flex:1">नंबर (मोफत)<input id="shPnum" maxlength="3" inputmode="numeric" value="' + esc(pre.pnum || '') + '"></label></div>' +
         '<div class="hint" style="white-space:normal">नंबर मोफत छापला जातो. 10 किंवा जास्त नग घेणाऱ्या संघाला नावही मोफत: वर "संघाची ऑर्डर" निवडा.</div>' : '') +
       '<label>तुमचे नाव<input id="shName" maxlength="60" autocomplete="name"></label>' +
@@ -367,16 +369,17 @@
     return '<div class="card" style="text-align:center"><h3>👕 तुमची जर्सी बनवा</h3>' +
       '<div class="hint" style="white-space:normal">रंग, नाव, नंबर आणि DPLS लोगो निवडा, आणि तुमचा फोटो लावून जर्सी कशी दिसते ते पाहा. फोटो तुमच्या फोनमध्येच राहतो, कुठेही पाठवला जात नाही.</div>' +
       (has ? '<button class="big" onclick="DPLSShop.design()">जर्सी डिझाइन उघडा</button>' +
+        '<button class="ghost" onclick="DPLSShop.design(\'try\')">📷 फोटो लावून पाहा</button>' +
         '<div class="hint" style="white-space:normal">डिझाइन आवडले की तिथूनच ऑर्डर करता येईल.</div>' :
         '<div class="hint" style="white-space:normal">जर्सी डिझाइन लवकरच इथे येईल. तोपर्यंत "एकट्याची ऑर्डर" किंवा "संघाची ऑर्डर" मधून जर्सी घेता येईल.</div>') + '</div>';
   }
-  function openDesign() {
+  function openDesign(m) {
     var J = window.DPLSJersey; if (!J || typeof J.open !== 'function') return render();
-    try { J.open({ from: 'shop', onOrder: useDesign }); } catch (e) { err(e); }
+    try { J.open({ from: 'shop', mode: m === 'try' ? 'try' : 'design', onOrder: useDesign }); } catch (e) { err(e); }
   }
   function useDesign(dz) {
     dz = dz || {};
-    S.pre = { pname: String(dz.name || '').slice(0, 20), pnum: String(dz.number || '').replace(/\D/g, '').slice(0, 3) };
+    S.pre = { pname: String(dz.name || '').slice(0, 20), pnum: String(dz.num != null ? dz.num : dz.number || '').replace(/\D/g, '').slice(0, 3), logo: JPOS[dz.dpos] || '' };
     S.kind = 'single'; S.mode = 'buy'; S.v = 'home';
     if (typeof setTab === 'function' && tab !== 'p') setTab('p'); else render();
     window.scrollTo(0, 0);
