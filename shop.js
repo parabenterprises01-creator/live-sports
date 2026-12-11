@@ -12,9 +12,25 @@
     items: null, lists: null, cfg: null, loadedAt: 0, loading: false,
     mine: null,
     adm: 'orders', aSt: 'pending', aOrders: null, aItems: null, aCost: {}, aCfg: null, aPriv: null, edit: null, img: null,
-    oSales: null, oLists: {},
+    oSales: null, oLists: {}, aLists: null,
+    kind: 'single',       // single | bulk | jersey
+    bulk: [], bItem: null, pre: null,
     busy: false
   };
+  /* माल प्रकार: [key, नाव, साईज, DPLS लोगो कुठे लावता येतो] */
+  var CATS = [
+    ['tshirt', 'टी-शर्ट / जर्सी', 'S, M, L, XL, XXL', 'छातीवर डावीकडे, छातीवर उजवीकडे, छातीच्या मध्यभागी, पाठीवर वर, बाहीवर'],
+    ['pant', 'ट्रॅक पँट', 'S, M, L, XL, XXL', 'डाव्या मांडीवर, उजव्या मांडीवर, मागे कमरेजवळ'],
+    ['cap', 'कॅप', 'एकच साईज', 'पुढे, डाव्या बाजूला, उजव्या बाजूला, मागे'],
+    ['hat', 'हॅट', 'एकच साईज', 'पुढे, बाजूला, मागे'],
+    ['shoe', 'शूज', 'UK 6, UK 7, UK 8, UK 9, UK 10, UK 11', 'बाहेरच्या बाजूला, आतल्या बाजूला, जिभेवर, टाचेवर'],
+    ['socks', 'सॉक्स', 'एकच साईज', 'घोट्याजवळ, पोटरीवर, पावलावर'],
+    ['hband', 'हँड बँड', 'एकच साईज', 'मध्यभागी, बाजूला'],
+    ['headband', 'हेड बँड', 'एकच साईज', 'कपाळावर मध्यभागी, बाजूला'],
+    ['rumal', 'रुमाल / नॅपकिन', 'एकच साईज', 'कोपऱ्यात, मध्यभागी'],
+    ['other', 'इतर', '', 'पुढे, मागे, बाजूला']
+  ];
+  var BULK_MIN = 10, BULK_MAX = 300;
   var KEY = 'dpls_shop_orders';
   var H48 = 48 * 3600 * 1000;
   var ST = {
@@ -43,6 +59,11 @@
     var p = String(phone || '').replace(/\D/g, ''); if (p.length === 10) p = '91' + p;
     return 'https://wa.me/' + p + (text ? '?text=' + encodeURIComponent(text) : '');
   }
+  function csv(t) { return String(t || '').split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+  function catOf(k) { var c = CATS.find(function (x) { return x[0] === k; }) || CATS[CATS.length - 1]; return { k: c[0], n: c[1], sizes: csv(c[2]), logos: csv(c[3]) }; }
+  function logosOf(it) { return (it.logos && it.logos.length) ? it.logos : catOf(it.cat).logos; }
+  function opts(a, sel) { return a.map(function (x) { return '<option' + (x === sel ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join(''); }
+  function oLabel(o) { return o.type === 'bulk' ? 'संघाची ऑर्डर' + (o.team ? ' · ' + o.team : '') : o.item; }
   function canSee() { return !!(cfg && cfg.shopOn) || role.admin || role.org; }
   function isOrg() { return role.org && typeof myTours === 'function' && myTours().length > 0; }
 
@@ -70,8 +91,10 @@
     Promise.all([
       fb().q('shopOrders'), fb().q('shopItems'), fb().q('shopCost'),
       fb().get('shopCfg', 'main').catch(function () { return null; }),
-      fb().get('shopCfg', 'priv').catch(function () { return null; })
+      fb().get('shopCfg', 'priv').catch(function () { return null; }),
+      fb().q('shopList').catch(function () { return []; })
     ]).then(function (r) {
+      S.aLists = {}; (r[5] || []).forEach(function (l) { S.aLists[l.tid + '_' + l.itemId] = l; });
       S.aOrders = r[0].sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
       S.aItems = r[1].sort(function (a, b) { return (a.name || '').localeCompare(b.name || ''); });
       S.aCost = {}; r[2].forEach(function (x) { S.aCost[x._id] = x; });
@@ -127,6 +150,7 @@
       shopHtml() + footer();
     Object.keys(keep).forEach(function (k) {
       var e = document.getElementById(k); if (!e) return;
+      if (e.tagName === 'SELECT' && ![].some.call(e.options, function (o) { return o.value === keep[k]; })) return;
       if (e.type === 'checkbox') e.checked = keep[k]; else if (keep[k] !== '' && !e.dataset.fresh) e.value = keep[k];
     });
     var g = document.getElementById('gbtn'); g && fb() && fb().renderBtn && fb().renderBtn(g);
@@ -172,6 +196,12 @@
     if (S.v === 'item') return itemHtml();
     if (S.v === 'pay') return payHtml();
     if (S.v === 'done') return doneHtml();
+    var K = [['single', 'एकट्याची ऑर्डर'], ['bulk', 'संघाची ऑर्डर (10+)'], ['jersey', '👕 जर्सी बनवा']];
+    var kh = '<div class="chips">' + K.map(function (k) { return '<button class="' + (S.kind === k[0] ? 'on' : '') + '" onclick="DPLSShop.kind(\'' + k[0] + '\')">' + k[1] + '</button>'; }).join('') + '</div>';
+    if (S.kind === 'jersey') return kh + jerseyHtml();
+    return kh + shopListHtml();
+  }
+  function shopListHtml() {
     var ls = (S.lists || []).filter(function (l) { return S.items[l.itemId]; });
     var tids = []; ls.forEach(function (l) { if (tids.indexOf(l.tid) < 0 && tourName(l.tid)) tids.push(l.tid); });
     if (!tids.length) return empty('शॉप लवकरच सुरू होईल', 'आयोजकांनी माल निवडला की इथे दिसेल.') + sellerBox();
@@ -181,11 +211,16 @@
       tids.map(function (t) { return '<option value="' + esc(t) + '"' + (S.tid === t ? ' selected' : '') + '>' + esc(tourName(t)) + '</option>'; }).join('') + '</select>';
     if (!S.tid) return h + empty('कोणत्या टूर्नामेंटचा माल पाहायचा?', 'वर टूर्नामेंट निवडा.') + sellerBox();
     var mine = ls.filter(function (l) { return l.tid === S.tid; });
+    var ci = function (l) { var k = S.items[l.itemId].cat; var i = CATS.findIndex(function (c) { return c[0] === k; }); return i < 0 ? 99 : i; };
+    mine.sort(function (a, b) { return ci(a) - ci(b); });
+    if (S.kind === 'bulk') return h + bulkHtml(mine) + sellerBox();
+    if (S.pre) h += '<div class="warnbox" style="border-radius:12px;padding:8px 12px;font-size:14px;background:var(--line)">तुमचे जर्सी डिझाइन: ' + esc([S.pre.pname, S.pre.pnum].filter(Boolean).join(' · ') || 'नाव/नंबर नाही') + '. आता खालून जर्सी निवडा.</div>';
+    h += '<div class="hint" style="white-space:normal">प्रत्येक मालावर DPLS लोगो असतो. तो कुठे हवा ते ऑर्डर करताना निवडा.</div>';
     h += '<div class="card"><h3>' + esc(tourName(S.tid)) + ' · शॉप</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
       mine.map(function (l) {
         var it = S.items[l.itemId];
         return '<div role="button" tabindex="0" onclick="DPLSShop.open(\'' + esc(l._id) + '\')" style="cursor:pointer;display:flex;flex-direction:column;gap:4px">' +
-          img(it, 120) + '<b style="font-size:15px">' + esc(it.name) + '</b><span class="gold">' + rs(l.price) + '</span></div>';
+          img(it, 120) + '<b style="font-size:15px">' + esc(it.name) + '</b><span class="hint">' + esc(catOf(it.cat).n) + '</span><span class="gold">' + rs(l.price) + '</span></div>';
       }).join('') + '</div></div>';
     return h + sellerBox();
   }
@@ -193,13 +228,15 @@
   function itemHtml() {
     var l = curList(), it = l && S.items[l.itemId];
     if (!it) { S.v = 'home'; return buyHtml(); }
-    var sizes = (it.sizes || []).filter(Boolean);
+    var sizes = (it.sizes || []).filter(Boolean), fee = it.nameFee || 0, pre = S.pre || {};
     return '<div class="card">' + img(it, 220) + '<h3>' + esc(it.name) + ' · <span class="gold">' + rs(l.price) + '</span></h3>' +
       (it.desc ? '<div class="hint" style="white-space:normal">' + esc(it.desc) + '</div>' : '') +
       '<div class="hint" style="white-space:normal">पोचवण्याचा खर्च किमतीतच आहे. माल सप्लायरकडून थेट घरी येईल.</div>' +
       '<div class="row">' + (sizes.length ? '<label style="flex:1">साईज<select id="shSize">' + sizes.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></label>' : '') +
       '<label style="flex:1">नग<input id="shQty" type="number" min="1" max="20" value="1" inputmode="numeric"></label></div>' +
-      (it.pers ? '<div class="row"><label style="flex:2">जर्सीवर नाव<input id="shPn" maxlength="20"></label><label style="flex:1">नंबर<input id="shPnum" maxlength="3" inputmode="numeric"></label></div>' : '') +
+      '<label>DPLS लोगो कुठे हवा?<select id="shLogo">' + opts(logosOf(it)) + '</select></label>' +
+      (it.pers ? '<div class="row"><label style="flex:2">नाव छापायचे असल्यास' + (fee ? ' (+' + rs(fee) + ' प्रति नग)' : '') + '<input id="shPn" maxlength="20" value="' + esc(pre.pname || '') + '"></label><label style="flex:1">नंबर (मोफत)<input id="shPnum" maxlength="3" inputmode="numeric" value="' + esc(pre.pnum || '') + '"></label></div>' +
+        '<div class="hint" style="white-space:normal">नंबर मोफत छापला जातो. 10 किंवा जास्त नग घेणाऱ्या संघाला नावही मोफत: वर "संघाची ऑर्डर" निवडा.</div>' : '') +
       '<label>तुमचे नाव<input id="shName" maxlength="60" autocomplete="name"></label>' +
       '<label>फोन नंबर (WhatsApp)<input id="shPhone" type="tel" maxlength="10" inputmode="numeric" autocomplete="tel"></label>' +
       '<label>पूर्ण पत्ता<textarea id="shAddr" rows="3" maxlength="300" style="border-radius:10px;border:1px solid var(--line);font:inherit;padding:8px 10px"></textarea></label>' +
@@ -212,24 +249,28 @@
     var l = curList(), it = l && S.items[l.itemId]; if (!it) return;
     var d = {
       tid: l.tid, tour: tourName(l.tid).slice(0, 100), itemId: l.itemId, item: String(it.name || '').slice(0, 100),
-      size: v('shSize').slice(0, 30), pname: v('shPn').slice(0, 20), pnum: v('shPnum').replace(/\D/g, '').slice(0, 3),
+      kind: 'single', logo: v('shLogo').slice(0, 40),
+      size: v('shSize').slice(0, 30), pname: it.pers ? v('shPn').slice(0, 20) : '', pnum: it.pers ? v('shPnum').replace(/\D/g, '').slice(0, 3) : '',
       qty: Math.floor(+v('shQty') || 0), price: l.price, name: v('shName'), phone: v('shPhone').replace(/\D/g, '').slice(-10),
       addr: v('shAddr'), pin: v('shPin').replace(/\D/g, '')
     };
     if (d.qty < 1 || d.qty > 20) return alertBox('नग 1 ते 20 मध्ये टाका.');
-    if (it.pers && !d.pname && !d.pnum) return alertBox('जर्सीवर नाव किंवा नंबर टाका.');
+    if (!d.logo) return alertBox('DPLS लोगो कुठे हवा ते निवडा.');
     if (d.name.length < 2) return alertBox('तुमचे नाव टाका.');
     if (!/^[6-9]\d{9}$/.test(d.phone)) return alertBox('10 अंकी मोबाईल नंबर टाका.');
     if (d.addr.length < 10) return alertBox('पूर्ण पत्ता टाका.');
     if (!/^\d{6}$/.test(d.pin)) return alertBox('6 अंकी पिन कोड टाका.');
-    d.total = d.price * d.qty; d.id = S.draft && S.draft.id || rid();
+    d.nfee = d.pname ? (it.nameFee || 0) : 0;
+    d.total = (d.price + d.nfee) * d.qty; d.id = S.draft && S.draft.id || rid();
     S.draft = d; S.v = 'pay'; render(); window.scrollTo(0, 0);
   }
   function payHtml() {
     var d = S.draft; if (!d) { S.v = 'home'; return buyHtml(); }
     var note = 'DPLS shop ' + code(d.id);
     return '<div class="white" style="align-items:center;text-align:center">' +
-      '<b style="font-size:18px">' + esc(d.item) + (d.qty > 1 ? ' × ' + d.qty : '') + ' · ' + rs(d.total) + '</b>' +
+      (d.kind === 'bulk' ? '<b style="font-size:18px">संघाची ऑर्डर · ' + d.qty + ' नग · ' + rs(d.total) + '</b>' :
+        '<b style="font-size:18px">' + esc(d.item) + (d.qty > 1 ? ' × ' + d.qty : '') + ' · ' + rs(d.total) + '</b>' +
+        (d.nfee ? '<span class="m" style="font-size:13px">माल ' + rs(d.price) + ' + नाव छपाई ' + rs(d.nfee) + (d.qty > 1 ? ', प्रति नग' : '') + '</span>' : '')) +
       '<span class="m">परब एंटरप्रायझेसच्या QR वर भरा</span>' +
       '<img src="upi-qr.png" alt="परब एंटरप्रायझेस UPI QR" style="width:230px;height:230px;padding:10px;background:#fff">' +
       '<span style="font-size:13px;word-break:break-all">UPI: ' + esc(UPI) + '</span>' +
@@ -238,22 +279,109 @@
       '<input id="shUtr" maxlength="12" inputmode="numeric" placeholder="12 अंकी UTR" style="text-align:center;font-size:18px;letter-spacing:2px">' +
       '<button class="big" ' + (S.busy ? 'disabled' : '') + ' onclick="DPLSShop.place()">' + (S.busy ? 'पाठवत आहे…' : 'ऑर्डर पाठवा') + '</button>' +
       '<span class="m" style="font-size:13px">परब एंटरप्रायझेस बँकेत पैसे तपासेल आणि मग ऑर्डर पक्की होईल.</span></div>' +
-      '<button class="ghost" onclick="DPLSShop.v(\'item\')">← माहिती बदला</button>';
+      '<button class="ghost" onclick="DPLSShop.v(\'' + (d.kind === 'bulk' ? 'home' : 'item') + '\', 1)">← माहिती बदला</button>';
   }
   function place() {
     var d = S.draft; if (!d || S.busy) return;
     var utr = v('shUtr').replace(/\D/g, '');
     if (!/^\d{12}$/.test(utr)) return alertBox('UPI ॲपमधला 12 अंकी UTR क्रमांक टाका.');
-    var o = {
-      tid: d.tid, tour: d.tour, itemId: d.itemId, item: d.item, size: d.size, pname: d.pname, pnum: d.pnum,
-      qty: d.qty, price: d.price, total: d.total, name: d.name.slice(0, 60), phone: d.phone, addr: d.addr.slice(0, 300), pin: d.pin,
-      utr: utr, status: 'pending', created: now()
+    var o = d.kind === 'bulk' ? {
+      type: 'bulk', tid: d.tid, tour: d.tour, team: d.team, lines: d.lines, qty: d.qty, total: d.total
+    } : {
+      type: 'single', tid: d.tid, tour: d.tour, itemId: d.itemId, item: d.item, size: d.size, pname: d.pname, pnum: d.pnum, logo: d.logo,
+      qty: d.qty, price: d.price, nfee: d.nfee, total: d.total
     };
+    Object.assign(o, { name: d.name.slice(0, 60), phone: d.phone, addr: d.addr.slice(0, 300), pin: d.pin, utr: utr, status: 'pending', created: now() });
     S.busy = true; render();
     fb().set('shopOrders', d.id, o).then(function () {
-      addMyId(d.id); S.lastId = d.id; S.draft = null; S.busy = false; S.v = 'done'; render(); window.scrollTo(0, 0);
+      addMyId(d.id); S.lastId = d.id; S.draft = null; S.busy = false; S.v = 'done'; S.pre = null;
+      if (d.kind === 'bulk') S.bulk = []; render(); window.scrollTo(0, 0);
     }).catch(function (e) { S.busy = false; render(); err(e); });
   }
+  /* ---------- संघाची (बल्क) ऑर्डर ---------- */
+  function bulkPieces() { return S.bulk.reduce(function (a, l) { return a + l.qty; }, 0); }
+  function bulkTotal() { return S.bulk.reduce(function (a, l) { return a + l.price * l.qty; }, 0); }
+  function bulkHtml(mine) {
+    if (!mine.length) return empty('या टूर्नामेंटमध्ये अजून माल नाही');
+    var cur = mine.find(function (l) { return l._id === S.bItem; }) || mine[0]; S.bItem = cur._id;
+    var it = S.items[cur.itemId], sizes = (it.sizes || []).filter(Boolean), n = bulkPieces();
+    var h = '<div class="card"><h3>संघाची ऑर्डर</h3>' +
+      '<div class="hint" style="white-space:normal">किमान ' + BULK_MIN + ' नग (टी-शर्ट आणि इतर माल मिळून). संघाच्या ऑर्डरला नाव, नंबर आणि लोगोची जागा सगळे मोफत. प्रत्येक खेळाडूच्या जर्सीसाठी वेगळी ओळ जोडा.</div>' +
+      '<label>माल<select id="bkI" onchange="DPLSShop.bitem(this.value)">' + mine.map(function (l) {
+        var x = S.items[l.itemId]; return '<option value="' + esc(l._id) + '"' + (l._id === cur._id ? ' selected' : '') + '>' + esc(x.name) + ' · ' + rs(l.price) + '</option>';
+      }).join('') + '</select></label>' +
+      '<div class="row">' + (sizes.length ? '<label style="flex:1">साईज<select id="bkS">' + opts(sizes) + '</select></label>' : '') +
+      '<label style="flex:1">नग<input id="bkQ" type="number" min="1" max="100" value="1" inputmode="numeric"></label></div>' +
+      '<label>DPLS लोगो कुठे हवा?<select id="bkL">' + opts(logosOf(it)) + '</select></label>' +
+      (it.pers ? '<div class="row"><label style="flex:2">नाव (मोफत)<input id="bkN" maxlength="20"></label><label style="flex:1">नंबर (मोफत)<input id="bkU" maxlength="3" inputmode="numeric"></label></div>' : '') +
+      '<button class="ghost" onclick="DPLSShop.badd()">+ यादीत जोडा</button></div>';
+    h += '<div class="card list"><h3>यादी · ' + n + ' नग · ' + rs(bulkTotal()) + '</h3>' + (S.bulk.length ? S.bulk.map(function (l, i) {
+      return '<div class="it"><span>' + (i + 1) + '. <b>' + esc(l.item) + '</b> × ' + l.qty +
+        '<div class="hint" style="white-space:normal">' + [l.size, l.pname && 'नाव ' + l.pname, l.pnum && 'नंबर ' + l.pnum, 'लोगो: ' + l.logo].filter(Boolean).map(esc).join(' · ') + '</div></span>' +
+        '<span style="display:flex;gap:10px;align-items:center"><b>' + rs(l.price * l.qty) + '</b><a href="#" aria-label="काढा" style="color:#ff8a7a;font-size:20px;text-decoration:none" onclick="event.preventDefault();DPLSShop.brm(' + i + ')">✕</a></span></div>';
+    }).join('') : '<div class="hint">अजून काही जोडले नाही.</div>') +
+      (n < BULK_MIN ? '<div class="hint" style="color:#ffcf6e;white-space:normal">आणखी ' + (BULK_MIN - n) + ' नग जोडल्यावर ऑर्डर देता येईल.</div>' : '') + '</div>';
+    if (n < BULK_MIN) return h;
+    return h + '<div class="card"><h3>पोचवण्याचा पत्ता</h3>' +
+      '<label>संघाचे नाव<input id="bkT" maxlength="60"></label>' +
+      '<label>तुमचे नाव<input id="shName" maxlength="60" autocomplete="name"></label>' +
+      '<label>फोन नंबर (WhatsApp)<input id="shPhone" type="tel" maxlength="10" inputmode="numeric" autocomplete="tel"></label>' +
+      '<label>पूर्ण पत्ता<textarea id="shAddr" rows="3" maxlength="300" style="border-radius:10px;border:1px solid var(--line);font:inherit;padding:8px 10px"></textarea></label>' +
+      '<label>पिन कोड<input id="shPin" maxlength="6" inputmode="numeric" autocomplete="postal-code"></label>' +
+      '<div class="hint" style="white-space:normal">ही माहिती फक्त माल पोचवण्यासाठी वापरली जाईल. <a class="gold" href="privacy.html">गोपनीयता धोरण</a></div>' +
+      '<button class="big" onclick="DPLSShop.bnext()">पुढे: ' + rs(bulkTotal()) + ' भरा</button></div>';
+  }
+  function bulkAdd() {
+    var l = (S.lists || []).find(function (x) { return x._id === S.bItem; }), it = l && S.items[l.itemId]; if (!it) return;
+    var q = Math.floor(+v('bkQ') || 0);
+    if (q < 1 || q > 100) return alertBox('नग 1 ते 100 मध्ये टाका.');
+    if (bulkPieces() + q > BULK_MAX) return alertBox('एका ऑर्डरमध्ये जास्तीत जास्त ' + BULK_MAX + ' नग. जास्त हवे असल्यास WhatsApp करा.');
+    if (S.bulk.length >= 60) return alertBox('एका ऑर्डरमध्ये जास्तीत जास्त 60 ओळी.');
+    var line = { itemId: l.itemId, item: String(it.name || '').slice(0, 100), size: v('bkS').slice(0, 30), qty: q,
+      pname: it.pers ? v('bkN').slice(0, 20) : '', pnum: it.pers ? v('bkU').replace(/\D/g, '').slice(0, 3) : '', logo: v('bkL').slice(0, 40), price: l.price };
+    if (!line.logo) return alertBox('DPLS लोगो कुठे हवा ते निवडा.');
+    S.bulk.push(line);
+    ['bkN', 'bkU'].forEach(function (k) { var e = document.getElementById(k); if (e) e.value = ''; });
+    var qe = document.getElementById('bkQ'); if (qe) qe.value = '1';
+    render();
+  }
+  function bulkNext() {
+    if (S.busy) return;
+    var n = bulkPieces();
+    if (n < BULK_MIN) return alertBox('किमान ' + BULK_MIN + ' नग हवे.');
+    var gone = S.bulk.filter(function (l) { var x = (S.lists || []).find(function (y) { return y.tid === S.tid && y.itemId === l.itemId; }); if (x) l.price = x.price; return !x || !S.items[l.itemId]; });
+    if (gone.length) return alertBox(gone[0].item + ' आता शॉपमध्ये नाही. ती ओळ काढा.');
+    var d = { kind: 'bulk', tid: S.tid, tour: tourName(S.tid).slice(0, 100), team: v('bkT').slice(0, 60), lines: S.bulk.map(function (l) { return Object.assign({}, l); }),
+      qty: n, total: bulkTotal(), name: v('shName'), phone: v('shPhone').replace(/\D/g, '').slice(-10), addr: v('shAddr'), pin: v('shPin').replace(/\D/g, '') };
+    if (d.name.length < 2) return alertBox('तुमचे नाव टाका.');
+    if (!/^[6-9]\d{9}$/.test(d.phone)) return alertBox('10 अंकी मोबाईल नंबर टाका.');
+    if (d.addr.length < 10) return alertBox('पूर्ण पत्ता टाका.');
+    if (!/^\d{6}$/.test(d.pin)) return alertBox('6 अंकी पिन कोड टाका.');
+    d.id = S.draft && S.draft.kind === 'bulk' && S.draft.id || rid();
+    S.draft = d; S.v = 'pay'; render(); window.scrollTo(0, 0);
+  }
+
+  /* ---------- जर्सी बनवा (वेगळ्या जर्सी डिझाइन सुविधेकडे) ---------- */
+  function jerseyHtml() {
+    var J = window.DPLSJersey, has = J && typeof J.open === 'function';
+    return '<div class="card" style="text-align:center"><h3>👕 तुमची जर्सी बनवा</h3>' +
+      '<div class="hint" style="white-space:normal">रंग, नाव, नंबर आणि DPLS लोगो निवडा, आणि तुमचा फोटो लावून जर्सी कशी दिसते ते पाहा. फोटो तुमच्या फोनमध्येच राहतो, कुठेही पाठवला जात नाही.</div>' +
+      (has ? '<button class="big" onclick="DPLSShop.design()">जर्सी डिझाइन उघडा</button>' +
+        '<div class="hint" style="white-space:normal">डिझाइन आवडले की तिथूनच ऑर्डर करता येईल.</div>' :
+        '<div class="hint" style="white-space:normal">जर्सी डिझाइन लवकरच इथे येईल. तोपर्यंत "एकट्याची ऑर्डर" किंवा "संघाची ऑर्डर" मधून जर्सी घेता येईल.</div>') + '</div>';
+  }
+  function openDesign() {
+    var J = window.DPLSJersey; if (!J || typeof J.open !== 'function') return render();
+    try { J.open({ from: 'shop', onOrder: useDesign }); } catch (e) { err(e); }
+  }
+  function useDesign(dz) {
+    dz = dz || {};
+    S.pre = { pname: String(dz.name || '').slice(0, 20), pnum: String(dz.number || '').replace(/\D/g, '').slice(0, 3) };
+    S.kind = 'single'; S.mode = 'buy'; S.v = 'home';
+    if (typeof setTab === 'function' && tab !== 'p') setTab('p'); else render();
+    window.scrollTo(0, 0);
+  }
+
   function doneHtml() {
     return '<div class="card" style="text-align:center"><h3>✅ ऑर्डर मिळाली</h3>' +
       '<div>ऑर्डर कोड: <b class="gold" style="font-size:20px">' + code(S.lastId) + '</b></div>' +
@@ -267,7 +395,7 @@
     if (!S.mine) return empty('ऑर्डर उघडत आहे…');
     return '<div class="card list"><h3>माझ्या ऑर्डर</h3>' + S.mine.map(function (o) {
       var st = stOf(o);
-      return '<div class="it" style="flex-direction:column;align-items:stretch;gap:2px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(o.item) + (o.qty > 1 ? ' × ' + o.qty : '') + '</b><b>' + rs(o.total) + '</b></div>' +
+      return '<div class="it" style="flex-direction:column;align-items:stretch;gap:2px"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + esc(oLabel(o)) + (o.qty > 1 ? ' × ' + o.qty : '') + '</b><b>' + rs(o.total) + '</b></div>' +
         '<span class="hint">कोड ' + code(o._id) + ' · ' + new Date(o.created).toLocaleDateString('en-IN') + (o.size ? ' · ' + esc(o.size) : '') + '</span>' +
         '<span class="' + (SALE[st] ? 'gold' : '') + '" style="font-size:14px">' + ST[st] + '</span></div>';
     }).join('') + '</div><button class="ghost" onclick="DPLSShop.mode(\'mine\')">पुन्हा तपासा</button>' +
@@ -331,16 +459,39 @@
       '<button class="ghost" onclick="DPLSShop.adm(\'orders\')">ऑर्डर पुन्हा तपासा</button>';
   }
   function btn(lbl, fn, cls) { return '<button class="' + (cls || 'ghost') + '" style="flex:1;height:44px;font-size:15px;margin:0" onclick="' + fn + '">' + lbl + '</button>'; }
+  function minOf(itemId) { var it = (S.aItems || []).find(function (x) { return x._id === itemId; }) || {}; return it.min || 0; }
+  function supOf(o) {
+    if (o.sup != null) return o.sup;
+    if (o.type === 'bulk') return (o.lines || []).reduce(function (a, l) { return a + minOf(l.itemId) * (l.qty || 0); }, 0);
+    return ((o.min != null ? o.min : minOf(o.itemId)) + (o.nfee || 0)) * o.qty;
+  }
+  function bulkCheck(o) {
+    if (o.type !== 'bulk') return '';
+    var L = o.lines || [], exp = 0, n = 0, bad = [];
+    L.forEach(function (l) {
+      var x = (S.aLists || {})[o.tid + '_' + l.itemId], p = x && x.on ? x.price : null;
+      if (p == null) bad.push(l.item + ' शॉपमध्ये नाही'); else if (p !== l.price) bad.push(l.item + ' ची किंमत आता ' + rs(p));
+      exp += (p == null ? l.price : p) * l.qty; n += l.qty;
+    });
+    if (n < BULK_MIN) bad.push('फक्त ' + n + ' नग');
+    if (n !== o.qty) bad.push('नगांची बेरीज जुळत नाही');
+    if (exp !== o.total) bad.push('अपेक्षित रक्कम ' + rs(exp) + ', ऑर्डरमध्ये ' + rs(o.total));
+    return bad.join(' · ');
+  }
   function orderCard(o, dup) {
-    var st = stOf(o), id = o._id, b = [];
+    var st = stOf(o), id = o._id, b = [], chk = bulkCheck(o);
     if (o.status === 'pending') { b.push(btn('पैसे मिळाले', "DPLSShop.st('" + id + "','paid')", 'big')); b.push(btn('रद्द', "DPLSShop.st('" + id + "','cancelled')")); }
     if (o.status === 'paid') { b.push('<a class="big" style="flex:1;height:44px;font-size:15px;display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="' + supplierLink(o) + '">सप्लायरला पाठवा</a>'); b.push(btn('पाठवला', "DPLSShop.st('" + id + "','shipped')")); }
     if (o.status === 'shipped') b.push(btn('मिळाला', "DPLSShop.st('" + id + "','delivered')", 'big'));
     if (o.status === 'paid' || o.status === 'shipped') b.push(btn('रद्द', "DPLSShop.st('" + id + "','cancelled')"));
     if (o.status === 'cancelled' && o.paidAt) b.push(btn('पैसे परत केले', "DPLSShop.st('" + id + "','refunded')", 'big'));
-    return '<div class="white" style="gap:4px"><div style="display:flex;justify-content:space-between"><b>' + esc(o.item) + (o.qty > 1 ? ' × ' + o.qty : '') + '</b><b>' + rs(o.total) + '</b></div>' +
+    return '<div class="white" style="gap:4px"><div style="display:flex;justify-content:space-between"><b>' + esc(oLabel(o)) + (o.qty > 1 ? ' × ' + o.qty : '') + '</b><b>' + rs(o.total) + '</b></div>' +
       '<span class="m" style="font-size:14px">कोड ' + code(id) + ' · ' + new Date(o.created).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' }) + ' · ' + esc(o.tour) + '</span>' +
-      ((o.size || o.pname || o.pnum) ? '<span style="font-size:14px">' + [o.size && 'साईज ' + esc(o.size), o.pname && 'नाव ' + esc(o.pname), o.pnum && 'नंबर ' + esc(o.pnum)].filter(Boolean).join(' · ') + '</span>' : '') +
+      (o.type === 'bulk' ? '<div style="font-size:14px;display:flex;flex-direction:column;gap:2px">' + (o.lines || []).map(function (l, i) {
+        return '<span>' + (i + 1) + '. ' + esc(l.item) + ' × ' + l.qty + ' · ' + [l.size, l.pname && 'नाव ' + l.pname, l.pnum && 'नंबर ' + l.pnum, 'लोगो: ' + l.logo].filter(Boolean).map(esc).join(' · ') + '</span>';
+      }).join('') + '</div>' : '') +
+      (chk ? '<span style="color:var(--red);font-weight:700;font-size:14px">⚠ ' + esc(chk) + '. पैसे पक्के करण्याआधी तपासा.</span>' : '') +
+      ((o.type !== 'bulk' && (o.size || o.pname || o.pnum || o.logo)) ? '<span style="font-size:14px">' + [o.size && 'साईज ' + esc(o.size), o.pname && 'नाव ' + esc(o.pname) + (o.nfee ? ' (+' + rs(o.nfee) + ')' : ''), o.pnum && 'नंबर ' + esc(o.pnum), o.logo && 'लोगो: ' + esc(o.logo)].filter(Boolean).join(' · ') + '</span>' : '') +
       '<span style="font-size:14px"><b>UTR ' + esc(o.utr) + '</b>' + (dup ? ' <span style="color:var(--red);font-weight:700">⚠ हा UTR दुसऱ्या ऑर्डरमध्येही आहे</span>' : '') + '</span>' +
       '<span style="font-size:14px">' + esc(o.name) + ' · <a href="' + wa(o.phone) + '" target="_blank" rel="noopener" style="color:#1E6FD9">' + esc(o.phone) + ' (WhatsApp)</a></span>' +
       '<span style="font-size:14px;white-space:pre-wrap">' + esc(o.addr) + ' · ' + esc(o.pin) + '</span>' +
@@ -348,8 +499,12 @@
       (b.length ? '<div class="row" style="flex-wrap:wrap;margin-top:4px">' + b.join('') + '</div>' : '') + '</div>';
   }
   function supplierLink(o) {
-    var t = 'नवीन ऑर्डर (Parab Enterprises) ' + code(o._id) + '\nमाल: ' + o.item + (o.size ? '\nसाईज: ' + o.size : '') + '\nनग: ' + o.qty +
-      (o.pname ? '\nजर्सीवर नाव: ' + o.pname : '') + (o.pnum ? '\nजर्सी नंबर: ' + o.pnum : '') +
+    var t = 'नवीन ऑर्डर (Parab Enterprises) ' + code(o._id) + '\nप्रत्येक मालावर DPLS लोगो छापायचा आहे.' + (o.type === 'bulk' ?
+      '\nसंघ: ' + (o.team || '') + '\nएकूण नग: ' + o.qty + (o.lines || []).map(function (l, i) {
+        return '\n' + (i + 1) + '. ' + l.item + ' × ' + l.qty + (l.size ? ', साईज ' + l.size : '') + (l.pname ? ', नाव ' + l.pname : '') + (l.pnum ? ', नंबर ' + l.pnum : '') + ', लोगो: ' + l.logo;
+      }).join('') :
+      '\nमाल: ' + o.item + (o.size ? '\nसाईज: ' + o.size : '') + '\nनग: ' + o.qty +
+      (o.pname ? '\nजर्सीवर नाव: ' + o.pname : '') + (o.pnum ? '\nजर्सी नंबर: ' + o.pnum : '') + (o.logo ? '\nDPLS लोगो: ' + o.logo : '')) +
       '\nनाव: ' + o.name + '\nफोन: ' + o.phone + '\nपत्ता: ' + o.addr + ' ' + o.pin;
     var p = (S.aPriv || {}).supPhone;
     return p ? wa(p, t) : 'https://wa.me/?text=' + encodeURIComponent(t);
@@ -358,16 +513,17 @@
     var o = S.aOrders.find(function (x) { return x._id === id; }); if (!o || S.busy) return;
     var again = function () { setStatus(id, st, true); };
     if (!sure && st === 'cancelled') return ask('ही ऑर्डर रद्द करायची?' + (o.paidAt ? ' पैसे ग्राहकाला UPI ने परत करावे लागतील.' : ''), 'हो, रद्द करा', again);
-    if (!sure && st === 'paid') return ask('बँकेत UTR ' + o.utr + ' आणि ' + rs(o.total) + ' जुळले का?', 'हो, पैसे मिळाले', again);
+    if (!sure && st === 'paid') return ask((bulkCheck(o) ? '⚠ ' + bulkCheck(o) + '. ' : '') + 'बँकेत UTR ' + o.utr + ' आणि ' + rs(o.total) + ' जुळले का?', 'हो, पैसे मिळाले', again);
     if (!sure && st === 'refunded') return ask(o.name + ' यांना ' + rs(o.total) + ' UPI ने परत केले का?', 'हो, परत केले', again);
     var up = { status: st, upd: now() };
     if (st === 'paid') up.paidAt = now();
-    var it = (S.aItems || []).find(function (x) { return x._id === o.itemId; }) || {};
     var t = (tours || []).find(function (x) { return x.id === o.tid; }) || {};
-    var min = (o.min != null ? o.min : it.min) || 0;
-    if (st === 'paid') up.min = min;
-    var profit = Math.max(0, (o.price - min) * o.qty), org = Math.floor(profit / 2);
-    var sale = { tid: o.tid, tour: o.tour, orgs: orgsOf(t), item: o.item, qty: o.qty, total: o.total, min: min, profit: profit, orgShare: org, parabShare: profit - org, status: st, created: o.created, paidAt: o.paidAt || up.paidAt || null };
+    if (st === 'paid' && o.type !== 'bulk') up.min = o.min != null ? o.min : minOf(o.itemId);
+    if (st === 'paid') up.sup = supOf(Object.assign({}, o, up));
+    var sup = up.sup != null ? up.sup : supOf(o);
+    var profit = Math.max(0, o.total - sup), org = Math.floor(profit / 2);
+    var sale = { tid: o.tid, tour: o.tour, orgs: orgsOf(t), item: oLabel(o), qty: o.qty, total: o.total, sup: sup, profit: profit, orgShare: org, parabShare: profit - org, status: st, created: o.created, paidAt: o.paidAt || up.paidAt || null };
+    if (o.type !== 'bulk') sale.min = up.min != null ? up.min : o.min;
     S.busy = true;
     fb().set('shopOrders', id, up, true).then(function () {
       Object.assign(o, up);
@@ -379,12 +535,15 @@
   function aItemsHtml() {
     var e = S.edit, c = e && e._id ? (S.aCost[e._id] || {}) : {};
     var form = '<div class="card"><h3>' + (e && e._id ? 'माल बदला' : 'नवीन माल जोडा') + '</h3>' +
+      '<label>प्रकार<select id="shIK" onchange="DPLSShop.cat(this.value)">' + CATS.map(function (c) { return '<option value="' + c[0] + '"' + ((e ? e.cat || 'other' : 'tshirt') === c[0] ? ' selected' : '') + '>' + c[1] + '</option>'; }).join('') + '</select></label>' +
       '<label>मालाचे नाव<input id="shIN" maxlength="60" data-fresh="1" value="' + esc(e ? e.name : '') + '"></label>' +
       '<label>माहिती (कापड, रंग, इ.)<input id="shID" maxlength="200" data-fresh="1" value="' + esc(e ? e.desc || '' : '') + '"></label>' +
-      '<label>साईज (स्वल्पविरामाने, उदा. S, M, L, XL)<input id="shIS" maxlength="100" data-fresh="1" value="' + esc(e ? (e.sizes || []).join(', ') : '') + '"></label>' +
+      '<label>साईज (स्वल्पविरामाने)<input id="shIS" maxlength="120" data-fresh="1" value="' + esc(e ? (e.sizes || []).join(', ') : catOf('tshirt').sizes.join(', ')) + '"></label>' +
+      '<label>DPLS लोगो कुठे लावता येतो (स्वल्पविरामाने; ग्राहक यातून निवडेल)<input id="shIL" maxlength="300" data-fresh="1" value="' + esc((e ? logosOf(e) : catOf('tshirt').logos).join(', ')) + '"></label>' +
       '<div class="row"><label style="flex:1">खरेदी किंमत ₹<input id="shIC" type="number" inputmode="numeric" data-fresh="1" value="' + (c.cost != null ? c.cost : '') + '"></label>' +
       '<label style="flex:1">पोचवण्याचा खर्च ₹<input id="shIH" type="number" inputmode="numeric" data-fresh="1" value="' + (c.ship != null ? c.ship : '') + '"></label></div>' +
-      '<label style="flex-direction:row;align-items:center;gap:8px"><input id="shIP" type="checkbox" style="width:22px;height:22px" ' + (e && e.pers ? 'checked' : '') + '> जर्सीवर नाव/नंबर लिहिता येतो</label>' +
+      '<label style="flex-direction:row;align-items:center;gap:8px"><input id="shIP" type="checkbox" style="width:22px;height:22px" ' + ((e ? e.pers : true) ? 'checked' : '') + '> नाव/नंबर छापता येतो</label>' +
+      '<label>नाव छपाईचा जादा खर्च ₹ प्रति नग (फक्त एकट्याच्या ऑर्डरला; नंबर मोफत)<input id="shIF2" type="number" inputmode="numeric" data-fresh="1" value="' + (e && e.nameFee != null ? e.nameFee : '') + '"></label>' +
       '<label style="flex-direction:row;align-items:center;gap:8px"><input id="shIA" type="checkbox" style="width:22px;height:22px" ' + (!e || e.active !== false ? 'checked' : '') + '> आयोजकांना दाखवा</label>' +
       '<label>फोटो<input id="shIF" type="file" accept="image/*" onchange="DPLSShop.pic(this)" style="padding-top:8px"></label>' +
       ((S.img || (e && e.img)) ? '<img src="' + esc(S.img || e.img) + '" alt="" style="height:120px;object-fit:contain;background:#fff;border-radius:10px">' : '') +
@@ -392,7 +551,7 @@
       (e ? '<button class="ghost" onclick="DPLSShop.editItem(null)">रद्द करा</button>' : '') + '</div>';
     var list = '<div class="card list"><h3>सगळा माल (' + S.aItems.length + ')</h3>' + (S.aItems.map(function (it) {
       var cc = S.aCost[it._id] || {};
-      return '<div class="it"><span><b>' + esc(it.name) + '</b><div class="hint">खरेदी ' + rs(cc.cost) + ' + पोचवणे ' + rs(cc.ship) + ' = किमान ' + rs(it.min) + (it.active === false ? ' · लपवलेला' : '') + '</div></span>' +
+      return '<div class="it"><span><b>' + esc(it.name) + '</b><div class="hint">' + esc(catOf(it.cat).n) + (it.nameFee ? ' · नाव छपाई ' + rs(it.nameFee) : '') + '</div><div class="hint">खरेदी ' + rs(cc.cost) + ' + पोचवणे ' + rs(cc.ship) + ' = किमान ' + rs(it.min) + (it.active === false ? ' · लपवलेला' : '') + '</div></span>' +
         '<a href="#" class="gold" onclick="event.preventDefault();DPLSShop.editItem(\'' + it._id + '\')">बदला</a></div>';
     }).join('') || '<div class="hint">अजून माल नाही.</div>') + '</div>';
     return form + list;
@@ -424,9 +583,13 @@
     var e = S.edit, name = v('shIN'), cost = Math.round(+v('shIC')), ship = Math.round(+v('shIH'));
     if (!name) return alertBox('मालाचे नाव टाका.');
     if (!(cost > 0) || !(ship >= 0) || v('shIH') === '') return alertBox('खरेदी किंमत आणि पोचवण्याचा खर्च टाका.');
+    var fee = v('shIF2') === '' ? 0 : Math.round(+v('shIF2'));
+    if (!(fee >= 0 && fee <= 1000)) return alertBox('नाव छपाईचा खर्च 0 ते 1000 मध्ये टाका.');
+    var logos = csv(v('shIL')).map(function (x) { return x.slice(0, 40); }).slice(0, 10);
+    if (!logos.length) return alertBox('DPLS लोगो कुठे लावता येतो ते किमान एक जागा लिहा.');
     var id = e && e._id || gid('i');
     var it = {
-      name: name, desc: v('shID'), sizes: v('shIS').split(',').map(function (s) { return s.trim(); }).filter(Boolean).slice(0, 12),
+      cat: v('shIK') || 'other', name: name, desc: v('shID'), sizes: csv(v('shIS')).slice(0, 12), logos: logos, nameFee: fee,
       min: cost + ship, pers: !!(document.getElementById('shIP') || {}).checked, active: !!(document.getElementById('shIA') || {}).checked,
       img: S.img || (e && e.img) || '', up: now()
     };
@@ -435,6 +598,7 @@
       S.busy = false; S.edit = null; S.img = null; S.loadedAt = 0;
       document.querySelectorAll('#app [data-fresh]').forEach(function (x) { x.value = ''; });
       alertBox('माल साठवला.'); loadAdmin();
+      setTimeout(function () { var k = document.getElementById('shIK'); if (k && !S.edit) DPLSShop.cat(k.value); }, 0);
     }).catch(function (x) { S.busy = false; render(); err(x); });
   }
 
@@ -442,17 +606,18 @@
     var sold = S.aOrders.filter(function (o) { return SALE[o.status]; });
     var by = {}, mon = {};
     sold.forEach(function (o) {
-      var min = o.min || 0, p = Math.max(0, (o.price - min) * o.qty), og = Math.floor(p / 2);
+      var sup = supOf(o), p = Math.max(0, o.total - sup), og = Math.floor(p / 2);
       var t = by[o.tid] = by[o.tid] || { name: o.tour, n: 0, total: 0, sup: 0, org: 0, parab: 0 };
-      t.n++; t.total += o.total; t.sup += min * o.qty; t.org += og; t.parab += p - og;
+      t.n++; t.total += o.total; t.sup += sup; t.org += og; t.parab += p - og;
       var m = new Date(o.paidAt || o.created).toISOString().slice(0, 7);
-      var mm = mon[m] = mon[m] || { n: 0, total: 0, items: {} }; mm.n++; mm.total += o.total; mm.items[o.item] = (mm.items[o.item] || 0) + o.qty;
+      var mm = mon[m] = mon[m] || { n: 0, total: 0, items: {} }; mm.n++; mm.total += o.total;
+      (o.type === 'bulk' ? o.lines || [] : [o]).forEach(function (l) { mm.items[l.item] = (mm.items[l.item] || 0) + l.qty; });
     });
     var refund = S.aOrders.filter(function (o) { return o.status === 'cancelled' && o.paidAt; });
     var rows = Object.keys(by).map(function (k) {
       var t = by[k];
       return '<div class="white" style="gap:2px"><b>' + esc(t.name) + ' · ' + t.n + ' ऑर्डर</b>' +
-        line('एकूण विक्री', t.total) + line('सप्लायर + पोचवणे', t.sup) + line('आयोजकाचा 50%', t.org) + line('Parab Enterprises 50%', t.parab) + '</div>';
+        line('एकूण विक्री', t.total) + line('सप्लायर + पोचवणे + नाव छपाई', t.sup) + line('आयोजकाचा 50%', t.org) + line('Parab Enterprises 50%', t.parab) + '</div>';
     }).join('');
     var months = Object.keys(mon).sort().reverse().map(function (m) {
       var mm = mon[m], top = Object.keys(mm.items).sort(function (a, b) { return mm.items[b] - mm.items[a]; })[0];
@@ -506,7 +671,17 @@
       if (m === 'admin') loadAdmin();
       render();
     },
-    tour: function (t) { S.tid = t || null; render(); },
+    tour: function (t) { S.tid = t || null; S.bulk = []; render(); },
+    kind: function (k) { S.kind = k; S.v = 'home'; render(); },
+    bitem: function (id) { S.bItem = id; render(); },
+    badd: bulkAdd, bnext: bulkNext,
+    brm: function (i) { S.bulk.splice(i, 1); render(); },
+    design: openDesign, useDesign: useDesign,
+    cat: function (k) {
+      var c = catOf(k), a = document.getElementById('shIS'), b = document.getElementById('shIL'), p = document.getElementById('shIP');
+      if (a) a.value = c.sizes.join(', '); if (b) b.value = c.logos.join(', ');
+      if (p) p.checked = k === 'tshirt' || k === 'pant';
+    },
     open: function (id) { S.sel = id; S.v = 'item'; S.draft = null; render(); window.scrollTo(0, 0); },
     back: function () { S.v = 'home'; render(); },
     v: function (x) { S.v = x; if (x === 'home') S.draft = null; render(); },
