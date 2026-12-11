@@ -384,7 +384,7 @@
     h += '<div class="card"><button type="button" class="big" onclick="DPLSJersey._save(true)"' + (busy ? ' disabled' : '') + '>' + (busy ? 'थांबा…' : '📲 WhatsApp वर पाठवा') + '</button>' +
       '<button type="button" class="ghost" onclick="DPLSJersey._save(false)"' + (busy ? ' disabled' : '') + '>📥 फोटो फोनमध्ये सेव्ह करा</button>';
     if (typeof opts.onOrder === 'function') h += '<button type="button" class="big" onclick="DPLSJersey._order()">🛍️ हे डिझाइन ऑर्डरसाठी वापरा</button>';
-    h += '<div class="hint djrules">एकेरी ऑर्डर: नंबर मोफत, नाव छापण्यासाठी जादा शुल्क. बल्क ऑर्डर (किमान 10 नग, टी-शर्ट व इतर वस्तू मिळून): नाव, नंबर, डिझाइन सगळे मोफत.' +
+    h += '<div class="hint djrules">एकेरी ऑर्डर: नंबर मोफत, नाव छापण्यासाठी जादा शुल्क. बल्क ऑर्डर (किमान 10 नग, टी-शर्ट व इतर वस्तू मिळून): नाव, नंबर, डिझाइन सगळे मोफत. कॉलर आणि फुल बाहीसाठी दोन्ही ऑर्डरमध्ये जादा शुल्क.' +
       (typeof opts.onOrder === 'function' ? '' : ' ऑर्डर DPLS शॉपमधून घेता येईल.') + '</div></div>';
     return h;
   }
