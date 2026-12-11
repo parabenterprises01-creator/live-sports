@@ -23,8 +23,11 @@
     'delhicapitals', 'punjabkings', 'gujarattitans', 'lucknowsupergiants', 'आयपीएल', 'बीसीसीआय', 'नायकी', 'नाइकी', 'आदिदास',
     'अदिदास', 'प्युमा', 'प्यूमा', 'रिबॉक'];
 
-  var DEF = { tpl: 'plain', c1: '#0B1F4B', c2: '#F2A541', tc: '#FFFFFF', team: '', sp: '', name: '', num: '10', logo: null, dpos: 'fl', brand: 'dpls', list: '', tsrc: '' };
+  var DEF = { tpl: 'plain', c1: '#0B1F4B', c2: '#F2A541', tc: '#FFFFFF', team: '', sp: '', name: '', num: '10', logo: null, dpos: 'fl', brand: 'dpls', neck: 'round', slv: 'half', list: '', tsrc: '' };
   var BRANDS_OK = ['dpls', 'pe'];
+  var NECK = [['round', 'गोल गळा (कॉलर नाही)'], ['v', 'V गळा'], ['polo', 'कॉलर (पोलो)']];
+  var SLV = [['half', 'हाफ बाही'], ['full', 'फुल बाही']];
+  function okOf(list, v) { return list.some(function (x) { return x[0] === v; }); }
   var D = load();
   var photo = null, ph = { z: 1, x: 0, y: 0 };      // फोटो फक्त या पानाच्या स्मृतीत, कधीही साठवला जात नाही
   var mode = 'design', el = null, opts = {}, dplsLogo = null, peLogo = null, uidN = 0, busy = false;
@@ -36,6 +39,8 @@
     var o = {}; Object.keys(DEF).forEach(function (k) { o[k] = (d[k] === undefined || d[k] === null) ? DEF[k] : d[k]; });
     if (POSOK.indexOf(o.dpos) < 0) o.dpos = 'fl';
     if (BRANDS_OK.indexOf(o.brand) < 0) o.brand = 'dpls';
+    if (!okOf(NECK, o.neck)) o.neck = 'round';
+    if (!okOf(SLV, o.slv)) o.slv = 'half';
     return o;
   }
   function store() {
@@ -95,7 +100,45 @@
     return '<text x="' + x + '" y="' + y + '" text-anchor="middle" font-size="' + size + '" font-weight="' + (wt || 800) + '" fill="' + col +
       '" font-family="Mukta,\'Noto Sans Devanagari\',sans-serif"' + fit(t, size, max) + (extra || '') + '>' + e(t) + '</text>';
   }
-  function shirt(back) { return 'M96,40 L58,54 L18,98 L48,132 L74,112 L74,322 L226,322 L226,112 L252,132 L282,98 L242,54 L204,40 Q150,' + (back ? 56 : 76) + ' 96,40 Z'; }
+  function full(d) { return d && d.slv === 'full'; }
+  function neckOf(d) { return d && okOf(NECK, d.neck) ? d.neck : 'round'; }
+  // गळ्याची रेषा: उजवीकडून (204,40) डावीकडे (96,40)
+  function neckPath(d, back) {
+    var n = neckOf(d);
+    if (back) return 'Q150,56 96,40';
+    if (n === 'v') return 'L150,96 L96,40';
+    if (n === 'polo') return 'Q150,62 96,40';
+    return 'Q150,76 96,40';
+  }
+  function shirt(back, d) {
+    var L = full(d) ? 'L58,54 L22,120 L10,264 L44,268 L74,126' : 'L58,54 L18,98 L48,132 L74,112';
+    var R = full(d) ? 'L226,126 L256,268 L290,264 L278,120 L242,54' : 'L226,112 L252,132 L282,98 L242,54';
+    return 'M96,40 ' + L + ' L74,322 L226,322 ' + R + ' L204,40 ' + neckPath(d, back) + ' Z';
+  }
+  // गळा आणि बाह्यांच्या कडा
+  function trims(d, back, c2, tc) {
+    var n = neckOf(d), t = '';
+    if (back) {
+      t += '<path d="M96,40 Q150,56 204,40" stroke="' + c2 + '" stroke-width="7" fill="none" stroke-linecap="round"/>';
+      if (n === 'polo') t += '<path d="M98,37 Q150,52 202,37" stroke="' + c2 + '" stroke-width="10" fill="none" stroke-linecap="round"/>';
+    } else if (n === 'v') {
+      t += '<path d="M96,40 L150,96 L204,40" stroke="' + c2 + '" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (n === 'polo') {
+      t += '<rect class="dj-placket" x="143" y="60" width="14" height="66" rx="3" fill="none" stroke="' + c2 + '" stroke-width="3"/>' +
+        '<circle cx="150" cy="80" r="3.2" fill="' + tc + '" stroke="#000" stroke-opacity=".3"/><circle cx="150" cy="104" r="3.2" fill="' + tc + '" stroke="#000" stroke-opacity=".3"/>' +
+        '<polygon class="dj-collar" points="96,38 150,61 128,86 88,56" fill="' + c2 + '" stroke="#000" stroke-opacity=".25" stroke-width="1.5" stroke-linejoin="round"/>' +
+        '<polygon class="dj-collar" points="204,38 150,61 172,86 212,56" fill="' + c2 + '" stroke="#000" stroke-opacity=".25" stroke-width="1.5" stroke-linejoin="round"/>';
+    } else {
+      t += '<path d="M96,40 Q150,76 204,40" stroke="' + c2 + '" stroke-width="7" fill="none" stroke-linecap="round"/>';
+    }
+    if (!full(d)) t += '<line x1="20" y1="100" x2="48" y2="130" stroke="' + c2 + '" stroke-width="6"/><line x1="280" y1="100" x2="252" y2="130" stroke="' + c2 + '" stroke-width="6"/>';
+    return t;
+  }
+  // बाहीवरील लोगोची जागा (फुल बाहीत थोडी खाली)
+  function slvX(d, left) { return full(d) ? (left ? 30 : 244) : (left ? 39 : 235); }
+  function slvY(d) { return full(d) ? 130 : 84; }
+  // कॉलर असेल तर छातीवरील लोगो थोडा खाली
+  function chestY(d) { return neckOf(d) === 'polo' ? 94 : 84; }
   function tplShapes(t, c) {
     var r = function (x, y, w, h) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + c + '"/>'; };
     switch (t) {
@@ -116,35 +159,35 @@
     var vb = o.head ? '0 -130 300 470' : '0 0 300 340';
     var size = o.w ? ' width="' + o.w + '" height="' + o.h + '"' : '';
     var s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb + '"' + size + ' role="img" aria-label="' + (back ? 'जर्सी मागची बाजू' : 'जर्सी पुढची बाजू') + '">' +
-      '<defs><clipPath id="' + id + 'c"><path d="' + shirt(back) + '"/></clipPath>' +
+      '<defs><clipPath id="' + id + 'c"><path d="' + shirt(back, d) + '"/></clipPath>' +
       '<linearGradient id="' + id + 'g" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".22" stop-color="#fff" stop-opacity=".08"/>' +
       '<stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs>' +
       '<g clip-path="url(#' + id + 'c)"><rect x="0" y="0" width="300" height="340" fill="' + c1 + '"/>' + tplShapes(d.tpl, c2) +
+      (full(d) ? '<line class="dj-cuff" x1="4" y1="252" x2="52" y2="258" stroke="' + c2 + '" stroke-width="10"/><line class="dj-cuff" x1="296" y1="252" x2="248" y2="258" stroke="' + c2 + '" stroke-width="10"/>' : '') +
       '<rect x="0" y="0" width="300" height="340" fill="url(#' + id + 'g)"/></g>' +
-      '<path d="M96,40 Q150,' + (back ? 56 : 76) + ' 204,40" stroke="' + c2 + '" stroke-width="7" fill="none" stroke-linecap="round"/>' +
-      '<line x1="20" y1="100" x2="48" y2="130" stroke="' + c2 + '" stroke-width="6"/><line x1="280" y1="100" x2="252" y2="130" stroke="' + c2 + '" stroke-width="6"/>' +
-      '<path d="' + shirt(back) + '" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2"/>';
+      trims(d, back, c2, tc) +
+      '<path d="' + shirt(back, d) + '" fill="none" stroke="#000" stroke-opacity=".28" stroke-width="2"/>';
     var p = d.dpos;
     if (!back) {
       s += txt(clean(d.team), 150, 160, 26, 132, tc);
       s += txt(clean(d.sp), 150, 204, 17, 124, tc, 700, ' opacity=".92"');
       if (d.logo) {
         var lx = p === 'fr' ? 92 : 172;
-        s += '<image href="' + e(d.logo) + '" x="' + lx + '" y="84" width="36" height="36" preserveAspectRatio="xMidYMid meet"/>';
+        s += '<image href="' + e(d.logo) + '" x="' + lx + '" y="' + chestY(d) + '" width="36" height="36" preserveAspectRatio="xMidYMid meet"/>';
       }
-      if (p === 'fl') s += badge(92, 84, 36, d.brand);
-      if (p === 'fr') s += badge(172, 84, 36, d.brand);
+      if (p === 'fl') s += badge(92, chestY(d), 36, d.brand);
+      if (p === 'fr') s += badge(172, chestY(d), 36, d.brand);
       if (p === 'fc') s += badge(132, 240, 36, d.brand);
-      if (p === 'sL') s += badge(37, 82, 26, d.brand);
-      if (p === 'sR') s += badge(237, 82, 26, d.brand);
+      if (p === 'sL') s += badge(slvX(d, true), slvY(d), 26, d.brand);
+      if (p === 'sR') s += badge(slvX(d, false), slvY(d), 26, d.brand);
     } else {
       var nm = o.name !== undefined ? o.name : d.name, nu = o.num !== undefined ? o.num : d.num;
       s += txt(clean(nm), 150, 106, 24, 132, tc);
       s += txt(String(nu || '').replace(/\D/g, '').slice(0, 2), 150, 232, 96, 124, tc);
       if (p === 'bt') s += badge(136, 50, 28, d.brand);
       if (p === 'bb') s += badge(132, 262, 36, d.brand);
-      if (p === 'sL') s += badge(237, 82, 26, d.brand);
-      if (p === 'sR') s += badge(37, 82, 26, d.brand);
+      if (p === 'sL') s += badge(slvX(d, false), slvY(d), 26, d.brand);
+      if (p === 'sR') s += badge(slvX(d, true), slvY(d), 26, d.brand);
     }
     if (o.head) {
       if (photo) {
@@ -298,6 +341,12 @@
       h += '<div class="djl">साचा</div><div class="chips djch">' + TPL.map(function (t) {
         return '<button type="button" class="' + (D.tpl === t[0] ? 'on' : '') + '" onclick="DPLSJersey._set(\'tpl\',\'' + t[0] + '\')">' + t[1] + '</button>';
       }).join('') + '</div>';
+      h += '<div class="djl">गळा</div><div class="chips djch">' + NECK.map(function (t) {
+        return '<button type="button" class="' + (D.neck === t[0] ? 'on' : '') + '" onclick="DPLSJersey._set(\'neck\',\'' + t[0] + '\')">' + t[1] + '</button>';
+      }).join('') + '</div>';
+      h += '<div class="djl">बाही</div><div class="chips djch">' + SLV.map(function (t) {
+        return '<button type="button" class="' + (D.slv === t[0] ? 'on' : '') + '" onclick="DPLSJersey._set(\'slv\',\'' + t[0] + '\')">' + t[1] + '</button>';
+      }).join('') + '</div>';
       h += '<div class="djl">मुख्य रंग</div>' + sw('c1', PAL, D.c1);
       h += '<div class="djl">दुसरा रंग (पट्टे, कॉलर)</div>' + sw('c2', PAL, D.c2);
       h += '<div class="djl">अक्षरांचा रंग</div>' + sw('tc', TXT, D.tc);
@@ -411,6 +460,8 @@
     else if (k === 'dpos') { if (POSOK.indexOf(v) >= 0) D.dpos = v; }        // लोगो कधीच काढता येत नाही
     else if (k === 'brand') { if (BRANDS_OK.indexOf(v) >= 0) D.brand = v; }   // फक्त DPLS किंवा परब एंटरप्रायझेस
     else if (k === 'tpl') { if (TPL.some(function (t) { return t[0] === v; })) D.tpl = v; }
+    else if (k === 'neck') { if (okOf(NECK, v)) D.neck = v; }
+    else if (k === 'slv') { if (okOf(SLV, v)) D.slv = v; }
     else if (isHex(v)) D[k] = v.toUpperCase();
     store(); draw();
   }
@@ -431,7 +482,7 @@
     store(); draw();
   }
   function design() {
-    return { tpl: D.tpl, c1: D.c1, c2: D.c2, tc: D.tc, team: clean(D.team), sp: clean(D.sp), name: clean(D.name), num: D.num, logo: D.logo, dpos: D.dpos, brand: D.brand,
+    return { tpl: D.tpl, c1: D.c1, c2: D.c2, tc: D.tc, team: clean(D.team), sp: clean(D.sp), name: clean(D.name), num: D.num, logo: D.logo, dpos: D.dpos, brand: D.brand, neck: D.neck, slv: D.slv,
       list: mode === 'team' ? parseList(D.list).filter(function (p) { return !p.bad; }) : [] };
   }
 
