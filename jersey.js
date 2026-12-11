@@ -1,7 +1,7 @@
 /* DPLS जर्सी डिझाइन · Parab Enterprises
    खेळाडू, संघ आणि कोणताही खरेदीदार आपली जर्सी डिझाइन करू शकतो.
    सगळे काम फोनवरच होते: सर्व्हरवर काहीही पाठवले किंवा साठवले जात नाही.
-   DPLS लोगो बंधनकारक आहे; फक्त त्याची जागा निवडता येते.
+   DPLS किंवा परब एंटरप्रायझेस यापैकी एक लोगो बंधनकारक आहे; कोणता आणि त्याची जागा निवडता येते.
    index.html मध्ये फक्त एक <script> ओळ लागते. */
 (function () {
   'use strict';
@@ -23,10 +23,11 @@
     'delhicapitals', 'punjabkings', 'gujarattitans', 'lucknowsupergiants', 'आयपीएल', 'बीसीसीआय', 'नायकी', 'नाइकी', 'आदिदास',
     'अदिदास', 'प्युमा', 'प्यूमा', 'रिबॉक'];
 
-  var DEF = { tpl: 'plain', c1: '#0B1F4B', c2: '#F2A541', tc: '#FFFFFF', team: '', sp: '', name: '', num: '10', logo: null, dpos: 'fl', list: '', tsrc: '' };
+  var DEF = { tpl: 'plain', c1: '#0B1F4B', c2: '#F2A541', tc: '#FFFFFF', team: '', sp: '', name: '', num: '10', logo: null, dpos: 'fl', brand: 'dpls', list: '', tsrc: '' };
+  var BRANDS_OK = ['dpls', 'pe'];
   var D = load();
   var photo = null, ph = { z: 1, x: 0, y: 0 };      // फोटो फक्त या पानाच्या स्मृतीत, कधीही साठवला जात नाही
-  var mode = 'design', el = null, opts = {}, dplsLogo = null, uidN = 0, busy = false;
+  var mode = 'design', el = null, opts = {}, dplsLogo = null, peLogo = null, uidN = 0, busy = false;
 
   /* ---------- छोटी साधने ---------- */
   function load() {
@@ -34,6 +35,7 @@
     try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { d = {}; }
     var o = {}; Object.keys(DEF).forEach(function (k) { o[k] = (d[k] === undefined || d[k] === null) ? DEF[k] : d[k]; });
     if (POSOK.indexOf(o.dpos) < 0) o.dpos = 'fl';
+    if (BRANDS_OK.indexOf(o.brand) < 0) o.brand = 'dpls';
     return o;
   }
   function store() {
@@ -66,13 +68,21 @@
 
   /* ---------- DPLS लोगो (बंधनकारक) ---------- */
   function getDplsLogo() {
+    if (!peLogo) { try { var im = document.querySelector('img[alt="Parab Enterprises लोगो"]'); if (im && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(im.src)) peLogo = im.src; } catch (x) {} }
     if (dplsLogo || !window.fetch) return;
     fetch('icon-192.png').then(function (r) { return r.blob(); }).then(function (b) {
       return new Promise(function (res) { var f = new FileReader(); f.onload = function () { res(f.result); }; f.readAsDataURL(b); });
     }).then(function (u) { if (/^data:image\//.test(u)) { dplsLogo = u; refresh(); } }).catch(function () {});
   }
-  function badge(x, y, s) {
-    var g = '<g class="dpls-logo"><rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="' + (s / 6) + '" fill="#0B1F4B" stroke="#F2A541" stroke-width="1.5"/>';
+  function badge(x, y, s, brand) {
+    if (brand === 'pe') {   // परब एंटरप्रायझेस: पांढऱ्या पट्टीवर रुंद लोगो
+      var w = s * 1.5, h = s, bx = x - (w - s) / 2;
+      var p = '<g class="dpls-logo brand-pe"><rect x="' + bx + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (s / 6) + '" fill="#FFFFFF" stroke="#0B1F4B" stroke-width="1.5"/>';
+      if (peLogo) p += '<image href="' + peLogo + '" x="' + (bx + 2) + '" y="' + (y + 2) + '" width="' + (w - 4) + '" height="' + (h - 4) + '" preserveAspectRatio="xMidYMid meet"/>';
+      else p += '<text x="' + (x + s / 2) + '" y="' + (y + s * 0.6) + '" text-anchor="middle" font-size="' + (s * 0.26) + '" font-weight="800" fill="#0B1F4B" font-family="sans-serif">PARAB</text>';
+      return p + '</g>';
+    }
+    var g = '<g class="dpls-logo brand-dpls"><rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="' + (s / 6) + '" fill="#0B1F4B" stroke="#F2A541" stroke-width="1.5"/>';
     if (dplsLogo) g += '<image href="' + dplsLogo + '" x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" preserveAspectRatio="xMidYMid meet"/>';
     else g += '<text x="' + (x + s / 2) + '" y="' + (y + s * 0.62) + '" text-anchor="middle" font-size="' + (s * 0.32) + '" font-weight="800" fill="#F2A541" font-family="sans-serif">DPLS</text>';
     return g + '</g>';
@@ -122,19 +132,19 @@
         var lx = p === 'fr' ? 92 : 172;
         s += '<image href="' + e(d.logo) + '" x="' + lx + '" y="84" width="36" height="36" preserveAspectRatio="xMidYMid meet"/>';
       }
-      if (p === 'fl') s += badge(92, 84, 36);
-      if (p === 'fr') s += badge(172, 84, 36);
-      if (p === 'fc') s += badge(132, 240, 36);
-      if (p === 'sL') s += badge(37, 82, 26);
-      if (p === 'sR') s += badge(237, 82, 26);
+      if (p === 'fl') s += badge(92, 84, 36, d.brand);
+      if (p === 'fr') s += badge(172, 84, 36, d.brand);
+      if (p === 'fc') s += badge(132, 240, 36, d.brand);
+      if (p === 'sL') s += badge(37, 82, 26, d.brand);
+      if (p === 'sR') s += badge(237, 82, 26, d.brand);
     } else {
       var nm = o.name !== undefined ? o.name : d.name, nu = o.num !== undefined ? o.num : d.num;
       s += txt(clean(nm), 150, 106, 24, 132, tc);
       s += txt(String(nu || '').replace(/\D/g, '').slice(0, 2), 150, 232, 96, 124, tc);
-      if (p === 'bt') s += badge(136, 50, 28);
-      if (p === 'bb') s += badge(132, 262, 36);
-      if (p === 'sL') s += badge(237, 82, 26);
-      if (p === 'sR') s += badge(37, 82, 26);
+      if (p === 'bt') s += badge(136, 50, 28, d.brand);
+      if (p === 'bb') s += badge(132, 262, 36, d.brand);
+      if (p === 'sL') s += badge(237, 82, 26, d.brand);
+      if (p === 'sR') s += badge(37, 82, 26, d.brand);
     }
     if (o.head) {
       if (photo) {
@@ -315,8 +325,12 @@
       if (cur && cur.players) h += '<button type="button" class="ghost" onclick="DPLSJersey._players()">संघातील खेळाडूंची नावे आणा</button>';
       h += '<div id="dj_tinfo">' + teamInfo() + '</div>';
     }
-    h += '</div><div class="card"><h3>DPLS लोगो <span class="djreq">बंधनकारक</span></h3>' +
-      '<div class="hint">प्रत्येक जर्सीवर DPLS लोगो असतो. तो काढता येत नाही, फक्त जागा निवडा.</div>' +
+    h += '</div><div class="card"><h3>लोगो <span class="djreq">बंधनकारक</span></h3>' +
+      '<div class="hint">प्रत्येक जर्सीवर DPLS किंवा परब एंटरप्रायझेस यापैकी एक लोगो असतो. तो काढता येत नाही, फक्त कोणता लोगो आणि त्याची जागा निवडा.</div>' +
+      '<div class="chips djch">' + [['dpls', 'DPLS लोगो'], ['pe', 'परब एंटरप्रायझेस लोगो']].map(function (b) {
+        return '<button type="button" class="' + (D.brand === b[0] ? 'on' : '') + '" onclick="DPLSJersey._set(\'brand\',\'' + b[0] + '\')">' + b[1] + '</button>';
+      }).join('') + '</div>' +
+      '<div class="djl">लोगोची जागा</div>' +
       '<select onchange="DPLSJersey._set(\'dpos\',this.value)">' + POS.map(function (p) { return '<option value="' + p[0] + '"' + (D.dpos === p[0] ? ' selected' : '') + '>' + p[1] + '</option>'; }).join('') + '</select></div>';
     h += '<div class="card"><button type="button" class="big" onclick="DPLSJersey._save(true)"' + (busy ? ' disabled' : '') + '>' + (busy ? 'थांबा…' : '📲 WhatsApp वर पाठवा') + '</button>' +
       '<button type="button" class="ghost" onclick="DPLSJersey._save(false)"' + (busy ? ' disabled' : '') + '>📥 फोटो फोनमध्ये सेव्ह करा</button>';
@@ -394,7 +408,8 @@
   }
   function setK(k, v) {
     if (k === 'logo') D.logo = null;
-    else if (k === 'dpos') { if (POSOK.indexOf(v) >= 0) D.dpos = v; }        // DPLS लोगो कधीच काढता येत नाही
+    else if (k === 'dpos') { if (POSOK.indexOf(v) >= 0) D.dpos = v; }        // लोगो कधीच काढता येत नाही
+    else if (k === 'brand') { if (BRANDS_OK.indexOf(v) >= 0) D.brand = v; }   // फक्त DPLS किंवा परब एंटरप्रायझेस
     else if (k === 'tpl') { if (TPL.some(function (t) { return t[0] === v; })) D.tpl = v; }
     else if (isHex(v)) D[k] = v.toUpperCase();
     store(); draw();
@@ -416,7 +431,7 @@
     store(); draw();
   }
   function design() {
-    return { tpl: D.tpl, c1: D.c1, c2: D.c2, tc: D.tc, team: clean(D.team), sp: clean(D.sp), name: clean(D.name), num: D.num, logo: D.logo, dpos: D.dpos,
+    return { tpl: D.tpl, c1: D.c1, c2: D.c2, tc: D.tc, team: clean(D.team), sp: clean(D.sp), name: clean(D.name), num: D.num, logo: D.logo, dpos: D.dpos, brand: D.brand,
       list: mode === 'team' ? parseList(D.list).filter(function (p) { return !p.bad; }) : [] };
   }
 
