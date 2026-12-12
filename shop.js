@@ -253,7 +253,7 @@
     return '<div class="card">' + img(it, 220) + '<h3>' + esc(it.name) + ' · <span class="gold">' + rs(l.price) + '</span></h3>' +
       (it.desc ? '<div class="hint" style="white-space:normal">' + esc(it.desc) + '</div>' : '') +
       '<div class="hint" style="white-space:normal">पोचवण्याचा खर्च किमतीतच आहे. माल सप्लायरकडून थेट घरी येईल.</div>' +
-      '<div class="row">' + (sizes.length ? '<label style="flex:1">साईज<select id="shSize">' + sizes.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></label>' : '') +
+      '<div class="row">' + (sizes.length ? '<label style="flex:1">साईज<select id="shSize">' + opts(sizes, pre.size) + '</select></label>' : '') +
       '<label style="flex:1">नग<input id="shQty" type="number" min="1" max="20" value="1" inputmode="numeric"></label></div>' +
       (sty ? '<div class="row"><label style="flex:1">गळा<select id="shNk">' + kvOpts(NECKS, pre.neck || 'round', cf) + '</select></label>' +
         '<label style="flex:1">बाही<select id="shSl">' + kvOpts(SLVS, pre.slv || 'half', ff) + '</select></label></div>' : '') +
@@ -344,12 +344,13 @@
       }).join('') + '</select></label>' +
       '<div class="row">' + (sizes.length ? '<label style="flex:1">साईज<select id="bkS">' + opts(sizes) + '</select></label>' : '') +
       '<label style="flex:1">नग<input id="bkQ" type="number" min="1" max="100" value="1" inputmode="numeric"></label></div>' +
-      (sty ? '<div class="row"><label style="flex:1">गळा<select id="bkNk">' + kvOpts(NECKS, 'round', cf) + '</select></label>' +
-        '<label style="flex:1">बाही<select id="bkSl">' + kvOpts(SLVS, 'half', ff) + '</select></label></div>' : '') +
-      '<div class="row"><label style="flex:1">कोणता लोगो?<select id="bkB">' + kvOpts(BRANDS, 'dpls') + '</select></label>' +
-      '<label style="flex:1">लोगो कुठे हवा?<select id="bkL">' + opts(logosOf(it)) + '</select></label></div>' +
+      (sty ? '<div class="row"><label style="flex:1">गळा<select id="bkNk">' + kvOpts(NECKS, (S.pre && S.pre.neck) || 'round', cf) + '</select></label>' +
+        '<label style="flex:1">बाही<select id="bkSl">' + kvOpts(SLVS, (S.pre && S.pre.slv) || 'half', ff) + '</select></label></div>' : '') +
+      '<div class="row"><label style="flex:1">कोणता लोगो?<select id="bkB">' + kvOpts(BRANDS, (S.pre && S.pre.brand) || 'dpls') + '</select></label>' +
+      '<label style="flex:1">लोगो कुठे हवा?<select id="bkL">' + opts(logosOf(it), S.pre && S.pre.logo) + '</select></label></div>' +
       (it.pers ? '<div class="row"><label style="flex:2">नाव (मोफत)<input id="bkN" maxlength="20"></label><label style="flex:1">नंबर (मोफत)<input id="bkU" maxlength="3" inputmode="numeric"></label></div>' : '') +
-      '<button class="ghost" onclick="DPLSShop.badd()">+ यादीत जोडा</button></div>';
+      '<button class="ghost" onclick="DPLSShop.badd()">+ यादीत जोडा</button>' +
+      (S.pre && S.pre.list && S.pre.list.length ? '<button class="big" onclick="DPLSShop.bteam()">👕 जर्सी डिझाइनमधील संघ यादी जोडा (' + S.pre.list.length + ' खेळाडू, प्रत्येकाचा साईज)</button>' : '') + '</div>';
     h += '<div class="card list"><h3>यादी · ' + n + ' नग · ' + rs(bulkTotal()) + '</h3>' + (S.bulk.length ? S.bulk.map(function (l, i) {
       return '<div class="it"><span>' + (i + 1) + '. <b>' + esc(l.item) + '</b> × ' + l.qty +
         '<div class="hint" style="white-space:normal">' + [l.size, styTxt(l) + (l.sfee ? ' +' + rs(l.sfee) : ''), l.pname && 'नाव ' + l.pname, l.pnum && 'नंबर ' + l.pnum, 'लोगो: ' + logoTxt(l)].filter(Boolean).map(esc).join(' · ') + '</div></span>' +
@@ -365,6 +366,25 @@
       '<label>पिन कोड<input id="shPin" maxlength="6" inputmode="numeric" autocomplete="postal-code"></label>' +
       '<div class="hint" style="white-space:normal">ही माहिती फक्त माल पोचवण्यासाठी वापरली जाईल. <a class="gold" href="privacy.html">गोपनीयता धोरण</a></div>' +
       '<button class="big" onclick="DPLSShop.bnext()">पुढे: ' + rs(bulkTotal()) + ' भरा</button></div>';
+  }
+  function bulkTeam() {
+    var l = (S.lists || []).find(function (x) { return x._id === S.bItem; }), it = l && S.items[l.itemId], P = (S.pre && S.pre.list) || [];
+    if (!it || !P.length) return;
+    if (bulkPieces() + P.length > BULK_MAX || S.bulk.length + P.length > 60) return alertBox('यादी खूप मोठी आहे. WhatsApp करा.');
+    var br = v('bkB'), lg = v('bkL').slice(0, 40), nk = v('bkNk'), sl = v('bkSl'), sizes = (it.sizes || []).filter(Boolean);
+    if (!has(BRANDS, br)) return alertBox('कोणता लोगो हवा ते निवडा: DPLS किंवा परब एंटरप्रायझेस.');
+    if (!lg) return alertBox('लोगो कुठे हवा ते निवडा.');
+    if (styled(it) && (!has(NECKS, nk) || !has(SLVS, sl))) return alertBox('गळा आणि बाही निवडा.');
+    var miss = [];
+    P.forEach(function (p) {
+      if (sizes.length && sizes.indexOf(p.size) < 0) miss.push(p.name + ' (' + p.size + ')');
+      var line = { itemId: l.itemId, item: String(it.name || '').slice(0, 100), size: p.size, qty: 1, pname: it.pers ? p.name : '', pnum: it.pers ? p.num : '', brand: br, logo: lg, price: l.price };
+      if (styled(it)) { line.neck = nk; line.slv = sl; }
+      line.sfee = styFee(it, l.price, line.neck, line.slv); line.price = l.price + line.sfee;
+      S.bulk.push(line);
+    });
+    render();
+    alertBox(P.length + ' खेळाडू यादीत जोडले.' + (miss.length ? ' हा साईज या मालात नाही, तपासा: ' + miss.slice(0, 5).join(', ') : ''));
   }
   function bulkAdd() {
     var l = (S.lists || []).find(function (x) { return x._id === S.bItem; }), it = l && S.items[l.itemId]; if (!it) return;
@@ -423,8 +443,9 @@
   function useDesign(dz) {
     dz = dz || {};
     S.pre = { pname: String(dz.name || '').slice(0, 20), pnum: String(dz.num != null ? dz.num : dz.number || '').replace(/\D/g, '').slice(0, 3), logo: JPOS[dz.dpos] || '',
-      brand: has(BRANDS, dz.brand) ? dz.brand : 'dpls', neck: has(NECKS, dz.neck) ? dz.neck : 'round', slv: has(SLVS, dz.slv) ? dz.slv : 'half' };
-    S.kind = 'single'; S.mode = 'buy'; S.v = 'home';
+      brand: has(BRANDS, dz.brand) ? dz.brand : 'dpls', neck: has(NECKS, dz.neck) ? dz.neck : 'round', slv: has(SLVS, dz.slv) ? dz.slv : 'half', size: String(dz.size || '').slice(0, 10),
+      list: (Array.isArray(dz.list) ? dz.list : []).slice(0, 60).map(function (p) { return { name: String(p.name || '').slice(0, 20), num: String(p.num || '').replace(/\D/g, '').slice(0, 3), size: String(p.size || 'M').slice(0, 10) }; }) };
+    S.kind = S.pre.list.length ? 'bulk' : 'single'; S.mode = 'buy'; S.v = 'home';
     if (typeof setTab === 'function' && tab !== 'p') setTab('p'); else render();
     window.scrollTo(0, 0);
   }
@@ -728,7 +749,7 @@
     tour: function (t) { S.tid = t || null; S.bulk = []; render(); },
     kind: function (k) { S.kind = k; S.v = 'home'; render(); },
     bitem: function (id) { S.bItem = id; render(); },
-    badd: bulkAdd, bnext: bulkNext,
+    badd: bulkAdd, bteam: bulkTeam, bnext: bulkNext,
     brm: function (i) { S.bulk.splice(i, 1); render(); },
     design: openDesign, useDesign: useDesign,
     cat: function (k) {

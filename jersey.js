@@ -23,7 +23,9 @@
     'delhicapitals', 'punjabkings', 'gujarattitans', 'lucknowsupergiants', 'आयपीएल', 'बीसीसीआय', 'नायकी', 'नाइकी', 'आदिदास',
     'अदिदास', 'प्युमा', 'प्यूमा', 'रिबॉक'];
 
-  var DEF = { tpl: 'plain', c1: '#0B1F4B', c2: '#F2A541', tc: '#FFFFFF', team: '', sp: '', name: '', num: '10', logo: null, dpos: 'fl', brand: 'dpls', neck: 'round', slv: 'half', list: '', tsrc: '' };
+  var DEF = { tpl: 'plain', c1: '#0B1F4B', c2: '#F2A541', tc: '#FFFFFF', team: '', sp: '', name: '', num: '10', logo: null, dpos: 'fl', brand: 'dpls', neck: 'round', slv: 'half', size: 'M', list: '', tsrc: '' };
+  var SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+  var SZCH = { S: '36″', M: '38″', L: '40″', XL: '42″', XXL: '44″' };
   var BRANDS_OK = ['dpls', 'pe'];
   var NECK = [['round', 'गोल गळा (कॉलर नाही)'], ['v', 'V गळा'], ['polo', 'कॉलर (पोलो)']];
   var SLV = [['half', 'हाफ बाही'], ['full', 'फुल बाही']];
@@ -41,6 +43,7 @@
     if (BRANDS_OK.indexOf(o.brand) < 0) o.brand = 'dpls';
     if (!okOf(NECK, o.neck)) o.neck = 'round';
     if (!okOf(SLV, o.slv)) o.slv = 'half';
+    if (SIZES.indexOf(o.size) < 0) o.size = 'M';
     return o;
   }
   function store() {
@@ -64,10 +67,12 @@
   function parseList(txt) {
     return String(txt || '').split(/\n/).map(function (l) {
       l = l.trim(); if (!l) return null;
+      var size = '', zm = l.match(/[\s,\-–:]+(XXL|2XL|XL|L|M|S)\s*$/i);
+      if (zm) { size = zm[1].toUpperCase() === '2XL' ? 'XXL' : zm[1].toUpperCase(); l = l.slice(0, zm.index).trim(); }
       var m = l.match(/^(.*?)[\s,\-–:]*(\d{1,2})\s*$/), name = l, num = '';
       if (m && m[1].trim()) { name = m[1].trim(); num = m[2]; }
       name = name.replace(/[,\-–:]+$/, '').trim().slice(0, 14);
-      return { name: name, num: num, bad: banned(name) };
+      return { name: name, num: num, size: size || 'M', szDef: !size, bad: banned(name) };
     }).filter(Boolean).slice(0, 40);
   }
 
@@ -309,10 +314,14 @@
       var L = parseList(D.list);
       if (!L.length) return '<div class="djpv">' + svg(D, 'b') + '</div>';
       return '<div class="djgrid">' + L.map(function (p) {
-        return '<div>' + svg(D, 'b', { name: p.name, num: p.num }) + '<span>' + e(p.bad ? '—' : p.name) + (p.num ? ' · ' + e(p.num) : '') + '</span></div>';
+        return '<div>' + svg(D, 'b', { name: p.name, num: p.num }) + '<span>' + e(p.bad ? '—' : p.name) + (p.num ? ' · ' + e(p.num) : '') + ' · ' + e(p.size) + '</span></div>';
       }).join('') + '</div>';
     }
     return '<div class="djpv">' + '<div>' + svg(D, 'f') + '<span>पुढे</span></div><div>' + svg(D, 'b') + '<span>मागे</span></div></div>';
+  }
+  function szChart() {
+    return '<details class="hint" style="margin-top:6px"><summary style="cursor:pointer">📏 साईज तक्ता (छातीचे माप)</summary>' +
+      SIZES.map(function (z) { return z + ' = ' + SZCH[z]; }).join(' · ') + '<br>अंदाजे माप. सप्लायरनुसार थोडा फरक असू शकतो.</details>';
   }
   function teamInfo() {
     var L = parseList(D.list), seen = {}, dup = [], noNum = 0, bad = 0;
@@ -321,6 +330,9 @@
     if (dup.length) s += '<div class="djbad">हे नंबर दोनदा आले आहेत: ' + e(dup.filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ')) + '</div>';
     if (noNum) s += '<div class="hint">' + noNum + ' जणांचा नंबर बाकी आहे.</div>';
     if (bad) s += '<div class="djbad">' + bad + ' नावे इतर कंपनी/लीगची वाटतात, ती छापली जाणार नाहीत.</div>';
+    if (L.length) { var cnt = {}, def = 0; L.forEach(function (p) { cnt[p.size] = (cnt[p.size] || 0) + 1; if (p.szDef) def++; });
+      s += '<div class="hint">साईज: ' + SIZES.filter(function (z) { return cnt[z]; }).map(function (z) { return z + ' – ' + cnt[z]; }).join(' · ') + '</div>';
+      if (def) s += '<div class="hint" style="color:#ffcf6e">' + def + ' जणांचा साईज लिहिलेला नाही, तिथे M धरला आहे. गरज असल्यास ओळीच्या शेवटी साईज लिहा.</div>'; }
     if (L.length && L.length < 10) s += '<div class="hint">बल्क ऑर्डरसाठी किमान 10 नग लागतात (टी-शर्ट व इतर वस्तू मिळून).</div>';
     return s;
   }
@@ -359,6 +371,9 @@
       h += '</div><div class="card"><h3>मागची बाजू</h3>';
       h += field('name', 'खेळाडूचे नाव', D.name, 14);
       h += field('num', 'नंबर (0 ते 99)', D.num, 2, 'inputmode="numeric" pattern="[0-9]*"');
+      h += '<div class="djl">साईज</div><div class="chips djch">' + SIZES.map(function (z) {
+        return '<button type="button" class="' + (D.size === z ? 'on' : '') + '" onclick="DPLSJersey._set(\'size\',\'' + z + '\')">' + z + '</button>';
+      }).join('') + '</div>' + szChart();
     } else if (mode === 'try') {
       h += '<div class="row2"><label class="big djfile">📷 तुमचा फोटो निवडा<input type="file" accept="image/*" onchange="DPLSJersey._photo(this)"></label></div>';
       h += '<div class="hint">फोटो फक्त या फोनमध्ये वापरला जातो. तो कुठेही पाठवला किंवा साठवला जात नाही, आणि पान बंद केल्यावर काढला जातो.</div>';
@@ -369,10 +384,10 @@
           '<button type="button" class="ghost" onclick="DPLSJersey._clearPhoto()">फोटो काढा</button>';
       }
     } else {
-      h += '<label class="djl">खेळाडूंची यादी (एका ओळीत एक: नाव, नंबर)<textarea id="dj_list" rows="7" placeholder="रोहन, 7&#10;सागर, 10&#10;अमित, 18" oninput="DPLSJersey._in(\'list\',this)">' + e(D.list) + '</textarea></label>';
+      h += '<label class="djl">खेळाडूंची यादी (एका ओळीत एक: नाव, नंबर, साईज)<textarea id="dj_list" rows="7" placeholder="रोहन, 7, L&#10;सागर, 10, M&#10;अमित, 18, XL" oninput="DPLSJersey._in(\'list\',this)">' + e(D.list) + '</textarea></label>';
       var cur = T.find(function (t) { return t.key === D.tsrc; });
       if (cur && cur.players) h += '<button type="button" class="ghost" onclick="DPLSJersey._players()">संघातील खेळाडूंची नावे आणा</button>';
-      h += '<div id="dj_tinfo">' + teamInfo() + '</div>';
+      h += szChart() + '<div id="dj_tinfo">' + teamInfo() + '</div>';
     }
     h += '</div><div class="card"><h3>लोगो <span class="djreq">बंधनकारक</span></h3>' +
       '<div class="hint">प्रत्येक जर्सीवर DPLS किंवा परब एंटरप्रायझेस यापैकी एक लोगो असतो. तो काढता येत नाही, फक्त कोणता लोगो आणि त्याची जागा निवडा.</div>' +
@@ -462,6 +477,7 @@
     else if (k === 'tpl') { if (TPL.some(function (t) { return t[0] === v; })) D.tpl = v; }
     else if (k === 'neck') { if (okOf(NECK, v)) D.neck = v; }
     else if (k === 'slv') { if (okOf(SLV, v)) D.slv = v; }
+    else if (k === 'size') { if (SIZES.indexOf(v) >= 0) D.size = v; }
     else if (isHex(v)) D[k] = v.toUpperCase();
     store(); draw();
   }
@@ -482,7 +498,7 @@
     store(); draw();
   }
   function design() {
-    return { tpl: D.tpl, c1: D.c1, c2: D.c2, tc: D.tc, team: clean(D.team), sp: clean(D.sp), name: clean(D.name), num: D.num, logo: D.logo, dpos: D.dpos, brand: D.brand, neck: D.neck, slv: D.slv,
+    return { tpl: D.tpl, c1: D.c1, c2: D.c2, tc: D.tc, team: clean(D.team), sp: clean(D.sp), name: clean(D.name), num: D.num, logo: D.logo, dpos: D.dpos, brand: D.brand, neck: D.neck, slv: D.slv, size: D.size,
       list: mode === 'team' ? parseList(D.list).filter(function (p) { return !p.bad; }) : [] };
   }
 
