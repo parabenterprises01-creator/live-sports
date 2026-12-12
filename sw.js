@@ -9,7 +9,8 @@ self.addEventListener('fetch',e=>{
   const u=new URL(r.url);
   // ॲपचे पान: आधी नेटवर्क (नवीन आवृत्ती), नेटवर्क नसल्यास फोनमधील प्रत
   if(r.mode==='navigate'&&u.origin===self.location.origin){
-    e.respondWith(timeout(fetch(r),6000).then(res=>{if(res.ok){const c=res.clone();caches.open(CACHE).then(x=>x.put('index.html',c))}return res}).catch(()=>caches.match('index.html').then(m=>m||caches.match('./'))));
+    const isApp=/\/(index\.html)?$/.test(u.pathname);
+    e.respondWith(timeout(fetch(r),6000).then(res=>{if(res.ok&&isApp){const c=res.clone();caches.open(CACHE).then(x=>x.put('index.html',c))}return res}).catch(()=>caches.match('index.html').then(m=>m||caches.match('./'))));
     return;
   }
   // Firebase SDK, fonts, Google sign-in script: फोनमधील प्रत, मागे नवीन आणणे
