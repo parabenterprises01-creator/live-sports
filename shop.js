@@ -84,7 +84,10 @@
   function styTxt(x) { return [x.neck && kv(NECKS, x.neck), x.slv && kv(SLVS, x.slv)].filter(Boolean).join(', '); }
   function logoTxt(x) { return brandN(x.brand) + (x.logo ? ', जागा: ' + x.logo : ''); }
   function oLabel(o) { return o.type === 'bulk' ? 'संघाची ऑर्डर' + (o.team ? ' · ' + o.team : '') : o.item; }
-  function canSee() { return !!(cfg && cfg.shopOn) || role.admin || role.org; }
+  /* Launch पर्यंत शॉप सगळ्यांपासून लपवलेला आहे (ॲडमिन आणि आयोजकही).
+     शॉप परत आणायचा असेल तर खालची ओळ false करा. */
+  var HIDE_UNTIL_LAUNCH = true;
+  function canSee() { if (HIDE_UNTIL_LAUNCH) return false; return !!(cfg && cfg.shopOn) || role.admin || role.org; }
   function isOrg() { return role.org && typeof myTours === 'function' && myTours().length > 0; }
 
   /* ---------- data ---------- */
