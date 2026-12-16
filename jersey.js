@@ -503,7 +503,11 @@
   }
 
   /* ---------- लाइव्ह स्कोअरच्या पट्टीत "👕 जर्सी" बटण ---------- */
+  /* Launch पर्यंत "👕 जर्सी" बटण सगळ्यांपासून लपवलेले आहे.
+     बटण परत आणायचे असेल तर खालची ओळ false करा. */
+  var HIDE_UNTIL_LAUNCH = true;
   function addBtn() {
+    if (HIDE_UNTIL_LAUNCH) return;
     try {
       if (typeof tab !== 'undefined' && tab !== 'l') return;
       var row = document.querySelector('#app .tabs.sub'); if (!row || row.querySelector('[data-dj]')) return;
