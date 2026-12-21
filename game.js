@@ -95,7 +95,7 @@
     '.sog-mk{position:absolute;top:-5px;width:8px;height:36px;margin-left:-4px;border-radius:4px;background:#fff;box-shadow:0 0 6px #000a;left:0}' +
     '.sog-key{display:flex;justify-content:space-between;font-size:12px;color:#C3CEE6;margin-top:-4px}' +
     '.sog-balls{display:flex;gap:6px;justify-content:center}.sog-balls span{width:34px;height:34px;border-radius:17px;background:#142E66;display:grid;place-items:center;font-weight:800}' +
-    '.sog-balls .w{background:#C8412F}.sog-balls .s{background:#F2A541;color:#1A1A1A}' +
+    '.sog-balls .sog-w{background:#C8412F}.sog-balls .sog-s{background:#F2A541;color:#1A1A1A}' +
     '.sog-com{min-height:26px;text-align:center;color:#C3CEE6}' +
     '.sog-hit{height:64px;border:0;border-radius:32px;background:#F2A541;color:#1A1A1A;font:inherit;font-size:22px;font-weight:800;cursor:pointer;touch-action:manipulation}' +
     '.sog-hit:disabled{opacity:.55}' +
@@ -103,7 +103,7 @@
     '.sog-big{font-size:46px;font-weight:800;line-height:1}.sog-sub{color:#C3CEE6}' +
     '.sog-card{background:#142E66;border-radius:14px;padding:12px}' +
     '.sog-btn{min-height:50px;border:0;border-radius:25px;font:inherit;font-weight:800;font-size:17px;cursor:pointer;width:100%}' +
-    '.sog-btn.g{background:#F2A541;color:#1A1A1A}.sog-btn.wa{background:#25D366;color:#0B1F4B}.sog-btn.n{background:#23468C;color:#F4F7F5}' +
+    '.sog-btn.sog-bg{background:#F2A541;color:#1A1A1A}.sog-btn.sog-bw{background:#25D366;color:#0B1F4B}.sog-btn.sog-bn{background:#23468C;color:#F4F7F5}' +
     '.sog-lv{display:flex;flex-direction:column;gap:10px;text-align:center}' +
     '.sog-lvb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px;border-radius:16px;border:2px solid #23468C;background:#142E66;color:#F4F7F5;font:inherit;cursor:pointer}' +
     '.sog-lvb b{font-size:20px}.sog-lvb span{color:#C3CEE6;font-size:14px}.sog-lvb.on{border-color:#F2A541}' +
@@ -277,7 +277,7 @@
     var h = '';
     for (var i = 0; i < 6; i++) {
       var r = st.log[i];
-      h += '<span class="' + (r === 'W' ? 'w' : (r === 6 || r === 4) ? 's' : '') + '">' + (r == null ? '' : r === 0 ? '•' : r) + '</span>';
+      h += '<span class="' + (r === 'W' ? 'sog-w' : (r === 6 || r === 4) ? 'sog-s' : '') + '">' + (r == null ? '' : r === 0 ? '•' : r) + '</span>';
     }
     b.innerHTML = h;
   }
@@ -369,10 +369,10 @@
       '<div class="sog-big">' + st.runs + '/' + st.wk + '</div>' +
       '<div class="sog-sub">' + st.ball + ' चेंडू · ' + st.log.map(function (r) { return r === 0 ? '•' : r; }).join(' ') + '</div></div>' +
       '<div class="sog-card">' + (newBest ? '⭐ या स्तराचा नवीन सर्वोत्तम स्कोअर!' : 'या स्तराचा सर्वोत्तम: <b>' + Math.max(lvBest, st.runs) + '</b>') + ' · आजचा सर्वोत्तम: <b>' + day.best + '</b></div>' +
-      '<button class="sog-btn g sog-again" type="button">पुन्हा खेळा</button>' +
-      '<button class="sog-btn n sog-lvl" type="button">स्तर बदला</button>' +
-      '<button class="sog-btn wa sog-share" type="button">WhatsApp वर स्कोअर शेअर करा</button>' +
-      '<button class="sog-btn n sog-close" type="button">होम पेजवर परत</button>' +
+      '<button class="sog-btn sog-bg sog-again" type="button">पुन्हा खेळा</button>' +
+      '<button class="sog-btn sog-bn sog-lvl" type="button">स्तर बदला</button>' +
+      '<button class="sog-btn sog-bw sog-share" type="button">WhatsApp वर स्कोअर शेअर करा</button>' +
+      '<button class="sog-btn sog-bn sog-close" type="button">होम पेजवर परत</button>' +
       '</div>';
     var lvl = st.lvl;
     q('.sog-again').onclick = function () { clearAll(); newGame(lvl); drawPlay(); };
