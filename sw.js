@@ -1,5 +1,5 @@
-const CACHE='dpls-v2';
-const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png'];
+const CACHE='dpls-v3';
+const SHELL=['./','index.html','manifest.json','icon-192.png','icon-512.png','game.js'];
 const LIBS=['https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js','https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js','https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700;800&display=swap'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>Promise.all([c.addAll(SHELL).catch(()=>{}),...LIBS.map(u=>fetch(u,{mode:'cors'}).then(r=>r.ok&&c.put(u,r)).catch(()=>{}))])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -15,7 +15,7 @@ self.addEventListener('fetch',e=>{
   }
   // Firebase SDK, fonts, Google sign-in script: फोनमधील प्रत, मागे नवीन आणणे
   const lib=u.hostname==='www.gstatic.com'&&u.pathname.startsWith('/firebasejs/')||u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com'||(u.hostname==='accounts.google.com'&&u.pathname==='/gsi/client');
-  const shell=u.origin===self.location.origin&&/\.(png|json|webmanifest)$/.test(u.pathname);
+  const shell=u.origin===self.location.origin&&/\.(png|json|webmanifest)$|\/game\.js$/.test(u.pathname);
   if(lib||shell){
     e.respondWith(caches.open(CACHE).then(c=>c.match(r).then(m=>{const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}).catch(()=>m);return m||net})));
   }
