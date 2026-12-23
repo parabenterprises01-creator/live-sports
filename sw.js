@@ -15,7 +15,17 @@ self.addEventListener('fetch',e=>{
   }
   // Firebase SDK, fonts, Google sign-in script: फोनमधील प्रत, मागे नवीन आणणे
   const lib=u.hostname==='www.gstatic.com'&&u.pathname.startsWith('/firebasejs/')||u.hostname==='fonts.googleapis.com'||u.hostname==='fonts.gstatic.com'||(u.hostname==='accounts.google.com'&&u.pathname==='/gsi/client');
-  const shell=u.origin===self.location.origin&&/\.(png|json|webmanifest)$|\/game\.js$/.test(u.pathname);
+  // गेमची फाइल: आधी नेटवर्क (नवीन बदल लगेच), नेटवर्क नसल्यास किंवा उशीर झाल्यास फोनमधील प्रत
+  if(u.origin===self.location.origin&&/\/game\.js$/.test(u.pathname)){
+    const key=u.origin+u.pathname;
+    e.respondWith(caches.open(CACHE).then(c=>{
+      const net=fetch(key,{cache:'no-cache'}).then(res=>{if(res.ok)c.put(key,res.clone());return res});
+      const old=()=>c.match(key);
+      return timeout(net,4000).then(res=>res.ok?res:old().then(m=>m||res)).catch(()=>old().then(m=>m||net));
+    }));
+    return;
+  }
+  const shell=u.origin===self.location.origin&&/\.(png|json|webmanifest)$/.test(u.pathname);
   if(lib||shell){
     e.respondWith(caches.open(CACHE).then(c=>c.match(r).then(m=>{const net=fetch(r).then(res=>{if(res.ok||res.type==='opaque')c.put(r,res.clone());return res}).catch(()=>m);return m||net})));
   }
